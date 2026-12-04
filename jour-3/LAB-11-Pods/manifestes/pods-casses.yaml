@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: panne-1
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27-alpien          # 🐛
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: panne-2
+spec:
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c", "echo 'Démarrage…'; echo 'ERREUR : fichier /config/app.conf introuvable'; exit 1"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: panne-3
+spec:
+  containers:
+    - name: gourmand
+      image: nginx:1.27-alpine
+      resources:
+        requests:
+          cpu: "50"                      # 🐛

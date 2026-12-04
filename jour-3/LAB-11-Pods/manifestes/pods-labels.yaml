@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: front-dev
+  labels: { app: shop, tier: front, env: dev }
+spec:
+  containers: [{ name: c, image: nginx:1.27-alpine }]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: front-prod
+  labels: { app: shop, tier: front, env: prod }
+spec:
+  containers: [{ name: c, image: nginx:1.27-alpine }]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: back-dev
+  labels: { app: shop, tier: back, env: dev }
+spec:
+  containers: [{ name: c, image: redis:7-alpine }]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: back-prod
+  labels: { app: shop, tier: back, env: prod }
+spec:
+  containers: [{ name: c, image: redis:7-alpine }]

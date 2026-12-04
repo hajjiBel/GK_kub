@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-sidecar
+  labels:
+    app: web-sidecar
+spec:
+  volumes:
+    - name: logs
+      emptyDir: {}               # volume vide, vit aussi longtemps que le pod
+  containers:
+    - name: nginx
+      image: nginx:1.27-alpine
+      volumeMounts:
+        - name: logs
+          mountPath: /var/log/nginx
+    - name: sidecar
+      image: busybox:1.36
+      command: ["sh", "-c", "touch /logs/access.log; tail -f /logs/access.log"]
+      volumeMounts:
+        - name: logs
+          mountPath: /logs

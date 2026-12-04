@@ -1,0 +1,32 @@
+# 1. L'identité : un compte de service dans le namespace dev
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: lecteur
+  namespace: dev
+---
+# 2. Les permissions : lire les pods et leurs logs, dans dev uniquement
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: lecture-pods
+  namespace: dev
+rules:
+  - apiGroups: [""]                 # "" = groupe principal (pods, services, configmaps…)
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+---
+# 3. Le lien entre l'identité et les permissions
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: lecteur-lit-les-pods
+  namespace: dev
+subjects:
+  - kind: ServiceAccount
+    name: lecteur
+    namespace: dev
+roleRef:
+  kind: Role
+  name: lecture-pods
+  apiGroup: rbac.authorization.k8s.io

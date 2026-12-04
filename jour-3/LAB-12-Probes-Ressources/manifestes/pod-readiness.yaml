@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: lecture-prete
+  labels:
+    app: lecture-prete
+spec:
+  containers:
+    - name: nginx
+      image: nginx:1.27-alpine
+      readinessProbe:
+        httpGet:
+          path: /ready.html
+          port: 80
+        initialDelaySeconds: 2   # attendre 2 s avant le premier test
+        periodSeconds: 3         # tester toutes les 3 s
+        failureThreshold: 1

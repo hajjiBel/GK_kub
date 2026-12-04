@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cycle-de-vie
+spec:
+  terminationGracePeriodSeconds: 20
+  containers:
+    - name: nginx
+      image: nginx:1.27-alpine
+      lifecycle:
+        postStart:                    # juste après le démarrage
+          exec:
+            command: ["sh", "-c", "echo \"Démarré le $(date)\" > /usr/share/nginx/html/start.txt"]
+        preStop:                      # juste avant l'arrêt
+          exec:
+            command: ["sh", "-c", "sleep 5; nginx -s quit"]

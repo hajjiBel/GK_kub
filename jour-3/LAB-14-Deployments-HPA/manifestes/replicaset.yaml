@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: web-rs
+spec:
+  replicas: 3
+  selector:                 # QUELS pods je surveille…
+    matchLabels:
+      app: web-rs
+  template:                 # …et le MODÈLE pour en créer
+    metadata:
+      labels:
+        app: web-rs         # ⚠️ doit correspondre au selector
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine

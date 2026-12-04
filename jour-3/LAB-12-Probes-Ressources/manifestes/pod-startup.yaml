@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: demarrage-lent
+spec:
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c", "sleep 40; touch /tmp/started; sleep 3600"]
+      startupProbe:                   # jusqu'à 12 × 5 s = 60 s pour démarrer
+        exec: { command: ["cat", "/tmp/started"] }
+        periodSeconds: 5
+        failureThreshold: 12
+      livenessProbe:                  # ne commence qu'APRÈS la réussite de la startupProbe
+        exec: { command: ["cat", "/tmp/started"] }
+        periodSeconds: 5
+        failureThreshold: 2

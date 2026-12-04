@@ -1,0 +1,17 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: whoami-acces-restreint
+spec:
+  podSelector:
+    matchLabels:
+      app: whoami              # la politique PROTÈGE ces pods
+  policyTypes: ["Ingress"]     # elle filtre le trafic ENTRANT
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              role: client     # seuls ces pods peuvent entrer
+      ports:
+        - protocol: TCP
+          port: 80

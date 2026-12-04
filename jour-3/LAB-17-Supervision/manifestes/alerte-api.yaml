@@ -1,0 +1,16 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: taskflow-alertes
+spec:
+  groups:
+    - name: taskflow
+      rules:
+        - alert: TaskflowApiIndisponible
+          expr: absent(up{job="api-demo-metrics"} == 1)
+          for: 30s
+          labels:
+            severity: critical
+          annotations:
+            summary: "Aucune instance de l'API TaskFlow ne répond"
+            description: "Vérifier le Deployment api-demo (kubectl get pods -l app=api-demo)."

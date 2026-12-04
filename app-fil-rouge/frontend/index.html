@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TaskFlow</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f4f6fb; margin: 0; color: #1f2937; }
+    header { background: #326ce5; color: #fff; padding: 1rem 2rem; }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    main { max-width: 640px; margin: 2rem auto; background: #fff; border-radius: 10px;
+           padding: 1.5rem 2rem; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    form { display: flex; gap: .5rem; margin-bottom: 1rem; }
+    input { flex: 1; padding: .6rem; border: 1px solid #cbd5e1; border-radius: 6px; }
+    button { padding: .6rem 1rem; border: 0; border-radius: 6px; background: #326ce5; color: #fff; cursor: pointer; }
+    li { display: flex; justify-content: space-between; padding: .4rem 0; border-bottom: 1px solid #eef; }
+    li button { background: #ef4444; padding: .2rem .6rem; }
+    .info { font-size: .85rem; background: #eef2ff; padding: .7rem 1rem; border-radius: 6px; }
+    .info b { color: #326ce5; }
+  </style>
+</head>
+<body>
+  <header><h1>📋 TaskFlow — application fil rouge</h1></header>
+  <main>
+    <div class="info" id="info">Connexion à l'API…</div>
+    <h2>Mes tâches</h2>
+    <form id="form">
+      <input id="title" placeholder="Nouvelle tâche…" required>
+      <button>Ajouter</button>
+    </form>
+    <ul id="tasks"></ul>
+  </main>
+  <script>
+    async function loadInfo() {
+      try {
+        const r = await fetch('/api/info');
+        const d = await r.json();
+        document.getElementById('info').innerHTML =
+          `Version <b>${d.version}</b> — servi par <b>${d.hostname}</b> — visites : <b>${d.visits ?? '?'}</b>`;
+      } catch (e) {
+        document.getElementById('info').textContent = "⚠️ API injoignable";
+      }
+    }
+    async function loadTasks() {
+      const ul = document.getElementById('tasks');
+      try {
+        const r = await fetch('/api/tasks');
+        const d = await r.json();
+        ul.innerHTML = '';
+        d.tasks.forEach(t => {
+          const li = document.createElement('li');
+          li.textContent = t.title;
+          const b = document.createElement('button');
+          b.textContent = '✕';
+          b.onclick = async () => { await fetch('/api/tasks/' + t.id, {method: 'DELETE'}); loadTasks(); };
+          li.appendChild(b);
+          ul.appendChild(li);
+        });
+      } catch (e) {
+        ul.innerHTML = '<li>⚠️ Base de données injoignable</li>';
+      }
+    }
+    document.getElementById('form').onsubmit = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('title');
+      await fetch('/api/tasks', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                body: JSON.stringify({title: input.value})});
+      input.value = '';
+      loadTasks(); loadInfo();
+    };
+    loadInfo(); loadTasks();
+  </script>
+</body>
+</html>
