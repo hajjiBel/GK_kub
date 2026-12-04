@@ -1,0 +1,151 @@
+# ==================================================================
+#  LAB-12 — Exercice : mission DevOps (4 composants DÉFECTUEUX)
+#  ⚠️ Stagiaires : n'ouvrez ce fichier qu'APRÈS avoir observé les symptômes
+# ==================================================================
+
+# ---------- Incident 1 : mission-api ----------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mission-api
+  namespace: lab12
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mission-api }
+  template:
+    metadata:
+      labels: { app: mission-api }
+    spec:
+      containers:
+        - name: api
+          image: taskflow-api:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          env:
+            - { name: DB_HOST, value: "postgresql" }
+            - { name: DB_NAME, value: "taskflow" }
+            - { name: REDIS_HOST, value: "cache" }
+            - name: DB_USER
+              valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_USER } }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_PASSWORD } }
+          livenessProbe:
+            httpGet: { path: /api/health, port: 5000 }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /api/ready, port: 5000 }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mission-api
+  namespace: lab12
+spec:
+  selector: { app: mission-api }
+  ports:
+    - port: 5000
+      targetPort: 5000
+---
+# ---------- Incident 2 : mission-web ----------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mission-web
+  namespace: lab12
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mission-web }
+  template:
+    metadata:
+      labels: { app: mission-web }
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          livenessProbe:
+            httpGet: { path: /, port: 8080 }
+            initialDelaySeconds: 3
+            periodSeconds: 3
+            failureThreshold: 2
+          resources:
+            requests: { cpu: 20m, memory: 16Mi }
+            limits: { memory: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mission-web
+  namespace: lab12
+spec:
+  selector: { app: mission-web }
+  ports:
+    - port: 80
+      targetPort: 80
+---
+# ---------- Incident 3 : mission-export ----------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mission-export
+  namespace: lab12
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mission-export }
+  template:
+    metadata:
+      labels: { app: mission-export }
+    spec:
+      containers:
+        - name: export
+          image: python:3.12-alpine
+          command: ["python", "-u", "-c"]
+          args:
+            - |
+              import time
+              print("Chargement des 100 Mo de données à exporter…")
+              donnees = [bytearray(1024 * 1024) for _ in range(100)]
+              print("Export prêt, en attente des demandes.")
+              while True:
+                  time.sleep(60)
+          resources:
+            requests: { memory: 32Mi }
+            limits: { memory: 64Mi }
+---
+# ---------- Incident 4 : mission-paiement ----------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mission-paiement
+  namespace: lab12
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mission-paiement }
+  template:
+    metadata:
+      labels: { app: mission-paiement }
+    spec:
+      terminationGracePeriodSeconds: 3
+      containers:
+        - name: paiement
+          image: busybox:1.36
+          command: ["sh", "-c"]
+          args:
+            - |
+              trap 'echo "$(date +%T) SIGTERM reçu : finalisation des 3 transactions en cours (8 s)…"; sleep 8; echo "$(date +%T) transactions terminées, arrêt propre"; exit 0' TERM
+              echo "$(date +%T) service de paiement démarré"
+              while true; do sleep 1; done
+          resources:
+            requests: { cpu: 10m, memory: 8Mi }
+            limits: { memory: 32Mi }

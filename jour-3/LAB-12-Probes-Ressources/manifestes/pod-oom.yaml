@@ -3,11 +3,19 @@ kind: Pod
 metadata:
   name: gourmand
 spec:
-  restartPolicy: Never
+  restartPolicy: Never                        # un seul arrêt, pour l'observer
   containers:
-    - name: c
-      image: busybox:1.36
-      command: ["sh", "-c", "tail /dev/zero"]   # consomme de la mémoire sans fin
+    - name: app
+      image: python:3.12-alpine
+      command: ["python", "-u", "-c"]         # -u : affichage immédiat
+      args:
+        - |
+          import time
+          blocs = []
+          while True:
+              blocs.append(bytearray(1024 * 1024))   # +1 Mo réellement alloué
+              print(f"{len(blocs)} Mo alloués")
+              time.sleep(0.05)
       resources:
         requests: { memory: 32Mi }
-        limits:   { memory: 64Mi }
+        limits:   { memory: 64Mi }            # plafond appliqué par le noyau
