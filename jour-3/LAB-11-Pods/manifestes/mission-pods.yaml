@@ -1,0 +1,33 @@
+# LAB-11 — Exercice : trois Pods DÉFECTUEUX (n'ouvrez ce fichier qu'après l'enquête)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mission-1
+  labels: { mission: lab11 }
+spec:
+  containers:
+    - name: api
+      image: registry.exemple.com/equipe/taskflow-api:v1
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mission-2
+  labels: { mission: lab11 }
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27-alpine
+      command: ["ngnix", "-g", "daemon off;"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mission-3
+  labels: { mission: lab11 }
+spec:
+  nodeSelector:
+    disque: ssd
+  containers:
+    - name: web
+      image: nginx:1.27-alpine

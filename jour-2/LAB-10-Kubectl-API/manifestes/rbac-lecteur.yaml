@@ -5,7 +5,7 @@ metadata:
   name: lecteur
   namespace: dev
 ---
-# 2. Les permissions : lire les pods et leurs logs, dans dev uniquement
+# 2. Les permissions : lire les Pods et leurs journaux, dans dev uniquement
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:

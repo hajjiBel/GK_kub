@@ -7,10 +7,9 @@ spec:
     - name: taskflow
       rules:
         - alert: TaskflowApiIndisponible
-          expr: absent(up{job="api-demo-metrics"} == 1)
-          for: 30s
+          expr: absent(up{job="api-demo-metrics"} == 1)   # aucune cible « up »
+          for: 30s                                        # pendant 30 s
           labels:
             severity: critical
           annotations:
             summary: "Aucune instance de l'API TaskFlow ne répond"
-            description: "Vérifier le Deployment api-demo (kubectl get pods -l app=api-demo)."

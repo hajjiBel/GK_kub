@@ -3,12 +3,12 @@ kind: Service
 metadata:
   name: api-demo-metrics
   labels:
-    monitoring: "oui"
+    monitoring: "oui"          # le label recherché par le ServiceMonitor
 spec:
   selector:
     app: api-demo
   ports:
-    - name: http          # ⚠️ le ServiceMonitor désigne le port par son NOM
+    - name: http               # le ServiceMonitor désigne le port par son NOM
       port: 5000
       targetPort: 5000
 ---

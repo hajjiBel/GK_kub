@@ -4,15 +4,15 @@ metadata:
   name: ecrivain
 spec:
   nodeSelector:
-    kubernetes.io/hostname: minikube     # voir l'encadré « Attention » ci-dessous
+    kubernetes.io/hostname: minikube    # stockage local de Minikube : voir l'alerte
   containers:
     - name: app
       image: busybox:1.36
-      command: ["sh", "-c", "echo \"Écrit par $(hostname) le $(date)\" >> /data/journal.txt; sleep 3600"]
+      command: ["sh", "-c", "echo \"Écrit le $(date)\" >> /data/journal.txt; sleep 3600"]
       volumeMounts:
         - name: stockage
           mountPath: /data
   volumes:
     - name: stockage
       persistentVolumeClaim:
-        claimName: donnees
+        claimName: donnees              # le PVC de l'étape 5

@@ -5,13 +5,13 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      app: whoami              # la politique PROTÈGE ces pods
-  policyTypes: ["Ingress"]     # elle filtre le trafic ENTRANT
+      app: whoami              # les Pods PROTÉGÉS
+  policyTypes: ["Ingress"]     # filtre le trafic ENTRANT
   ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              role: client     # seuls ces pods peuvent entrer
-      ports:
+    - ports:
         - protocol: TCP
           port: 80
+      from:                    # sources autorisées (liste complétée plus bas)
+        - podSelector:
+            matchLabels:
+              role: client

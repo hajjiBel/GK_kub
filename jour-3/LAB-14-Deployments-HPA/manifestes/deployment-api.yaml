@@ -17,7 +17,7 @@ spec:
       containers:
         - name: api
           image: taskflow-api:v1
-          imagePullPolicy: IfNotPresent    # utiliser l'image chargée, ne pas la chercher sur Internet
+          imagePullPolicy: IfNotPresent    # utiliser l'image chargée dans les nœuds
           ports:
             - containerPort: 5000
           env:

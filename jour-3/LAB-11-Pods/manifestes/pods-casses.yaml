@@ -5,7 +5,7 @@ metadata:
 spec:
   containers:
     - name: web
-      image: nginx:1.27-alpien          # 🐛
+      image: nginx:1.27-alpien          # faute de frappe
 ---
 apiVersion: v1
 kind: Pod
@@ -15,7 +15,7 @@ spec:
   containers:
     - name: app
       image: busybox:1.36
-      command: ["sh", "-c", "echo 'Démarrage…'; echo 'ERREUR : fichier /config/app.conf introuvable'; exit 1"]
+      command: ["sh", "-c", "echo 'Démarrage…'; echo 'ERREUR : /config/app.conf introuvable'; exit 1"]
 ---
 apiVersion: v1
 kind: Pod
@@ -27,4 +27,4 @@ spec:
       image: nginx:1.27-alpine
       resources:
         requests:
-          cpu: "50"                      # 🐛
+          cpu: "50"                      # 50 processeurs demandés

@@ -2,14 +2,14 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: web
-  labels:
+  labels:                         # étiquettes : servent aux sélecteurs
     app: web
     env: dev
-  annotations:
+  annotations:                    # informations libres, non sélectionnables
     description: "Mon premier pod écrit en YAML"
 spec:
   containers:
     - name: nginx
       image: nginx:1.27-alpine
       ports:
-        - containerPort: 80
+        - containerPort: 80       # documentation du port d'écoute

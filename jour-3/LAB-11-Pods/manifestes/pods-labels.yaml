@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: front-dev
-  labels: { app: shop, tier: front, env: dev }
+  labels: { app: shop, tier: front, env: dev }      # forme compacte du YAML
 spec:
   containers: [{ name: c, image: nginx:1.27-alpine }]
 ---

@@ -3,7 +3,7 @@ kind: Ingress
 metadata:
   name: formation
 spec:
-  ingressClassName: nginx
+  ingressClassName: nginx          # le contrôleur qui applique ces règles
   rules:
     - host: formation.local
       http:

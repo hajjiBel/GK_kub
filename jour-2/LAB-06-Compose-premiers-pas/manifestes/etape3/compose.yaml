@@ -1,0 +1,19 @@
+name: lab06
+
+services:
+  api:
+    image: taskflow-api:v1
+    ports:
+      - "8000:5000"
+    environment:
+      REDIS_HOST: cache          # le NOM du service ci-dessous
+      APP_VERSION: v1-compose
+
+  cache:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]   # persistance sur disque
+    volumes:
+      - redis-data:/data
+
+volumes:
+  redis-data:

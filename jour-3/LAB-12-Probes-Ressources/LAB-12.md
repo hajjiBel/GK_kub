@@ -2,7 +2,9 @@
 
 <p align="center"><em>Un Pod Running n'est pas forcément un Pod utile. Apprenez à Kubernetes quand envoyer du trafic, quand redémarrer, combien réserver et comment s'arrêter sans perdre de requêtes.</em></p>
 
-## Objectifs
+<p align="center"><b>Jour 3</b> · ⏱ 80 min (parcours complet) ou 35 min (parcours court) · Niveau ★★☆</p>
+
+## 🎯 Objectifs
 
 À la fin de ce lab, vous saurez :
 
@@ -28,7 +30,8 @@ TaskFlow tourne en production. Depuis la mise en ligne, le support a ouvert cinq
 
 Vous allez reproduire chaque ticket, comprendre le mécanisme, puis résoudre seul quatre incidents (exercice).
 
-> **Prédiction** — Avant chaque manipulation, un encadré comme celui-ci vous pose une question. **Écrivez votre
+> [!TIP]
+> 🔮 Avant chaque manipulation, un encadré **Prédiction** vous pose une question. **Écrivez votre
 > réponse avant de lancer les commandes**, puis comparez avec le résultat. Une prédiction fausse est le moment où
 > l'on apprend le plus.
 
@@ -37,6 +40,10 @@ Vous allez reproduire chaque ticket, comprendre le mécanisme, puis résoudre se
 Le cluster Minikube de trois nœuds tourne dans la VM Ubuntu. L'image `taskflow-api:v1` construite au jour 1 doit
 exister dans Docker (`docker images taskflow-api`). Les sorties « Résultat attendu » sont représentatives : IP,
 heures et noms de Pods varient.
+
+> [!NOTE]
+> **Parcours court (35 min, planning de la formation 3 jours)** : étapes 1, 2, 3, 5 (Pod impossible) et 6, puis les
+> incidents I1 et I3 de la mission ; l'étape 7 est faite en démonstration par le formateur.
 
 ---
 
@@ -112,7 +119,7 @@ Dans un namespace dédié `lab12` :
 Le fichier [`socle.yaml`](manifestes/socle.yaml) crée le namespace `lab12`, le Secret `db-secret`, PostgreSQL
 (Service `db`), Redis (Service `cache`) et un Pod `client` pour tester depuis l'intérieur du cluster.
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 mkdir -p ~/labs/lab12 && cd ~/labs/lab12
@@ -123,7 +130,7 @@ kubectl config set-context --current --namespace=lab12
 kubectl get pods
 ```
 
-$\color{#1a7f37}{\textsf{Résultat attendu}}$
+✅ $\color{#1a7f37}{\textsf{Résultat attendu}}$
 
 ```text
 NAME                     READY   STATUS    RESTARTS   AGE
@@ -134,7 +141,7 @@ db-5d7c8f9b6-p8zt4       1/1     Running   0          20s
 
 Définissez une fonction qui affiche les adresses d'un Service et leur état :
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 ep() {
@@ -143,12 +150,17 @@ ep() {
 }
 ```
 
-> **Info** — On lit les **EndpointSlices** : l'ancien objet `Endpoints` est déprécié depuis Kubernetes 1.33
+> [!NOTE]
+> On lit les **EndpointSlices** : l'ancien objet `Endpoints` est déprécié depuis Kubernetes 1.33
 > (`kubectl get endpoints` affiche un avertissement).
 
 ### Étape 2 — Readiness : l'API sort du Service quand PostgreSQL tombe (T1)
 
-$\color{#8250df}{\textsf{Fichier}}$ [`api-readiness.yaml`](manifestes/api-readiness.yaml)
+La **readinessProbe** de l'API interroge `/api/ready`, qui renvoie 503 dès que PostgreSQL ou Redis est injoignable. Le
+Service `api` ne transmet le trafic qu'aux Pods prêts : en coupant la base, on doit voir le Pod sortir des
+EndpointSlices **sans** être redémarré, puis y revenir seul quand la base revient.
+
+📄 $\color{#8250df}{\textsf{Fichier}}$ [`api-readiness.yaml`](manifestes/api-readiness.yaml)
 
 ```yaml
 apiVersion: v1
@@ -192,7 +204,7 @@ spec:
       targetPort: 5000
 ```
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 kubectl apply -f api-readiness.yaml
@@ -201,7 +213,7 @@ ep api
 kubectl exec client -- wget -qO- -T 3 http://api:5000/api/info ; echo
 ```
 
-$\color{#1a7f37}{\textsf{Résultat attendu}}$
+✅ $\color{#1a7f37}{\textsf{Résultat attendu}}$
 
 ```text
 pod/api condition met
@@ -209,12 +221,13 @@ pod/api condition met
 {"app":"taskflow-api","hostname":"api","uptime_s":9,"version":"v1","visits":1}
 ```
 
-> **Prédiction** — On arrête PostgreSQL. Le Pod `api` va-t-il redémarrer ? Que deviendra la colonne `READY` ?
+> [!IMPORTANT]
+> 🔮 **Prédiction** — On arrête PostgreSQL. Le Pod `api` va-t-il redémarrer ? Que deviendra la colonne `READY` ?
 > Le Pod `client` pourra-t-il encore joindre `http://api:5000` ?
 
 Dans un second terminal, suivez le Pod : `kubectl get pod api -n lab12 -w`. Puis coupez la base :
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 kubectl scale deployment db --replicas=0
@@ -224,7 +237,7 @@ kubectl exec client -- wget -qO- -T 3 http://api:5000/api/info ; echo
 kubectl describe pod api | grep -E "Readiness probe failed" | tail -1
 ```
 
-$\color{#1a7f37}{\textsf{Résultat attendu}}$
+❌ $\color{#cf222e}{\textsf{Résultat attendu : API retirée du trafic (voulu)}}$
 
 ```text
 api    1/1     Running   0          2m           ← second terminal
@@ -234,9 +247,15 @@ wget: can't connect to remote host (10.96.183.20): Connection refused
 Warning  Unhealthy  …  Readiness probe failed: HTTP probe failed with statuscode: 503
 ```
 
+🔍 **Lecture du résultat**
+
+- ⚠️ `READY 0/1` mais `RESTARTS 0` : le Pod est retiré du trafic, **pas** redémarré.
+- ❌ L'adresse passe à `ready=false` : le Service n'a plus de destination, le client est refusé.
+- ✅ La cause est lisible dans les événements : `/api/ready` répond 503.
+
 Rétablissez la base : le Pod revient de lui-même dans le Service.
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 kubectl scale deployment db --replicas=1
@@ -244,14 +263,15 @@ kubectl wait --for=condition=Ready pod/api --timeout=90s
 ep api
 ```
 
-$\color{#1a7f37}{\textsf{Résultat attendu}}$
+✅ $\color{#1a7f37}{\textsf{Résultat attendu}}$
 
 ```text
 pod/api condition met
 10.244.2.14  ready=true  terminating=false
 ```
 
-> **Info** — `Connection refused` vient de **kube-proxy** : le Service n'a plus aucune adresse prête, la connexion
+> [!NOTE]
+> `Connection refused` vient de **kube-proxy** : le Service n'a plus aucune adresse prête, la connexion
 > est rejetée sur le nœud ; le Pod `api` n'est même pas contacté. Avec deux réplicas, le trafic serait simplement
 > allé vers l'autre Pod.
 
@@ -259,7 +279,7 @@ pod/api condition met
 
 Le script simule une application qui se bloque au bout de 20 s : le processus tourne, mais ne répond plus.
 
-$\color{#8250df}{\textsf{Fichier}}$ [`liveness.yaml`](manifestes/liveness.yaml)
+📄 $\color{#8250df}{\textsf{Fichier}}$ [`liveness.yaml`](manifestes/liveness.yaml)
 
 ```yaml
 apiVersion: v1
@@ -288,10 +308,11 @@ spec:
         failureThreshold: 2                   # 2 échecs consécutifs → redémarrage
 ```
 
-> **Prédiction** — Vers quelle seconde le conteneur sera-t-il redémarré ? Le Pod gardera-t-il son nom et son IP ?
+> [!IMPORTANT]
+> 🔮 **Prédiction** — Vers quelle seconde le conteneur sera-t-il redémarré ? Le Pod gardera-t-il son nom et son IP ?
 > Où retrouver le message « blocage simulé » après le redémarrage ?
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 kubectl apply -f liveness.yaml
@@ -303,7 +324,7 @@ kubectl describe pod fige | grep -E "Unhealthy|Killing" | tail -2
 kubectl logs fige --previous                  # journal du conteneur qui a été tué
 ```
 
-$\color{#1a7f37}{\textsf{Résultat attendu}}$
+✅ $\color{#1a7f37}{\textsf{Résultat attendu}}$
 
 ```text
 NAME   READY   STATUS    RESTARTS      AGE   IP
@@ -317,7 +338,8 @@ Normal   Killing    …  Container app failed liveness probe, will be restarted
 10:40:51 blocage simulé : l'application ne répond plus
 ```
 
-> **Info** — C'est le **conteneur** qui redémarre, pas le Pod : le nom et l'IP ne changent pas, `RESTARTS`
+> [!NOTE]
+> C'est le **conteneur** qui redémarre, pas le Pod : le nom et l'IP ne changent pas, `RESTARTS`
 > augmente. Un Deployment, lui, **recrée** un Pod (nouveau nom, nouvelle IP) quand un Pod disparaît. Le code 137
 > (128 + 9) indique un SIGKILL : `sh`, processus n°1 sans gestionnaire de signal, a ignoré le SIGTERM.
 
@@ -326,7 +348,7 @@ Normal   Killing    …  Container app failed liveness probe, will be restarted
 L'application met 30 s à charger son cache ; la liveness la juge morte au bout de 10 s. On compare deux Pods
 identiques, l'un sans et l'autre avec sonde startup.
 
-$\color{#8250df}{\textsf{Fichier}}$ [`startup.yaml`](manifestes/startup.yaml)
+📄 $\color{#8250df}{\textsf{Fichier}}$ [`startup.yaml`](manifestes/startup.yaml)
 
 ```yaml
 # Version SANS sonde startup
@@ -382,16 +404,17 @@ spec:
         failureThreshold: 2
 ```
 
-> **Prédiction** — Dans 90 s, combien de redémarrages pour chaque Pod ? Lequel sera `1/1` ?
+> [!IMPORTANT]
+> 🔮 **Prédiction** — Dans 90 s, combien de redémarrages pour chaque Pod ? Lequel sera `1/1` ?
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 kubectl apply -f startup.yaml
 kubectl get pods -l demo=startup -w           # observez 90 s, puis Ctrl+C
 ```
 
-$\color{#1a7f37}{\textsf{Résultat attendu}}$
+✅ $\color{#1a7f37}{\textsf{Résultat attendu}}$
 
 ```text
 NAME                READY   STATUS             RESTARTS      AGE
@@ -399,10 +422,16 @@ lent-avec-startup   1/1     Running            0             90s
 lent-sans-startup   0/1     CrashLoopBackOff   4 (15s ago)   90s
 ```
 
-> **Attention** — `CrashLoopBackOff` n'est pas forcément un bug de l'application : ici, c'est la sonde qui tue un
+🔍 **Lecture du résultat**
+
+- ✅ Avec startupProbe : la liveness attend la fin du démarrage, aucun redémarrage.
+- ❌ Sans startupProbe : tué toutes les ~10 s, il ne finit jamais de démarrer.
+
+> [!WARNING]
+> `CrashLoopBackOff` n'est pas forcément un bug de l'application : ici, c'est la sonde qui tue un
 > conteneur trop lent. Kubernetes espace ensuite les tentatives (10 s, 20 s, 40 s… jusqu'à 5 min).
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 kubectl delete -f liveness.yaml -f startup.yaml
@@ -410,7 +439,11 @@ kubectl delete -f liveness.yaml -f startup.yaml
 
 ### Étape 5 — Requests et QoS : un Pod qui reste Pending (T4)
 
-$\color{#8250df}{\textsf{Fichier}}$ [`pod-impossible.yaml`](manifestes/pod-impossible.yaml)
+Les **requests** sont une réservation : le **scheduler** ne place un Pod que sur un nœud dont la mémoire et la CPU non
+encore réservées suffisent. Un Pod qui demande plus que ce qu'offre n'importe quel nœud ne peut être placé nulle part.
+On comparera ensuite les trois **classes QoS** que Kubernetes déduit des requests et des limits.
+
+📄 $\color{#8250df}{\textsf{Fichier}}$ [`pod-impossible.yaml`](manifestes/pod-impossible.yaml)
 
 ```yaml
 apiVersion: v1
@@ -426,9 +459,10 @@ spec:
           memory: 10Gi                        # chaque nœud Minikube n'a qu'environ 2 Gi
 ```
 
-> **Prédiction** — Ce Pod va-t-il être refusé par `kubectl apply`, démarrer puis être tué, ou rester en attente ?
+> [!IMPORTANT]
+> 🔮 **Prédiction** — Ce Pod va-t-il être refusé par `kubectl apply`, démarrer puis être tué, ou rester en attente ?
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 kubectl apply -f pod-impossible.yaml
@@ -437,7 +471,7 @@ kubectl describe pod pod-impossible | grep -A2 Events
 kubectl get nodes -o custom-columns=NOEUD:.metadata.name,RAM_ALLOUABLE:.status.allocatable.memory
 ```
 
-$\color{#1a7f37}{\textsf{Résultat attendu}}$
+❌ $\color{#cf222e}{\textsf{Résultat attendu : Pod non planifiable (voulu)}}$
 
 ```text
 NAME             READY   STATUS    RESTARTS   AGE
@@ -452,7 +486,7 @@ minikube-m03   1940036Ki
 Le **scheduler** cherche un nœud dont la mémoire **réservée** (somme des requests) laisse 10 Gi libres : aucun.
 Les ressources d'un Pod ne se modifient pas avec `apply` : on corrige le fichier, on supprime et on recrée.
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 sed -i 's/memory: 10Gi .*/memory: 128Mi/' pod-impossible.yaml
@@ -463,7 +497,7 @@ kubectl get pod pod-impossible                # Running
 
 Comparez maintenant les trois classes QoS :
 
-$\color{#8250df}{\textsf{Fichier}}$ [`qos.yaml`](manifestes/qos.yaml)
+📄 $\color{#8250df}{\textsf{Fichier}}$ [`qos.yaml`](manifestes/qos.yaml)
 
 ```yaml
 apiVersion: v1
@@ -503,9 +537,10 @@ spec:
         limits:   { cpu: 200m, memory: 128Mi }   # requests = limits
 ```
 
-> **Prédiction** — Si le nœud manque de mémoire, dans quel ordre ces trois Pods risquent-ils d'être expulsés ?
+> [!IMPORTANT]
+> 🔮 **Prédiction** — Si le nœud manque de mémoire, dans quel ordre ces trois Pods risquent-ils d'être expulsés ?
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 kubectl apply -f qos.yaml
@@ -515,7 +550,7 @@ kubectl describe node $NODE | grep -A6 "Allocated resources"
 kubectl top pods -l demo=qos
 ```
 
-$\color{#1a7f37}{\textsf{Résultat attendu}}$
+✅ $\color{#1a7f37}{\textsf{Résultat attendu}}$
 
 ```text
 NOM              QOS
@@ -531,11 +566,12 @@ qos-burstable    0m           3Mi
 qos-guaranteed   0m           3Mi
 ```
 
-> **Info** — `Allocated resources` additionne les **réservations** ; `kubectl top` montre la **consommation**
+> [!NOTE]
+> `Allocated resources` additionne les **réservations** ; `kubectl top` montre la **consommation**
 > réelle. Sous pression mémoire, le kubelet expulse d'abord les Pods qui dépassent leurs requests, puis selon leur
 > priorité : en pratique BestEffort, puis Burstable, Guaranteed en dernier.
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 kubectl delete -f pod-impossible.yaml -f qos.yaml
@@ -545,7 +581,7 @@ kubectl delete -f pod-impossible.yaml -f qos.yaml
 
 Un traitement d'export alloue de la mémoire mégaoctet par mégaoctet ; sa limite est de 64 Mi.
 
-$\color{#8250df}{\textsf{Fichier}}$ [`pod-oom.yaml`](manifestes/pod-oom.yaml)
+📄 $\color{#8250df}{\textsf{Fichier}}$ [`pod-oom.yaml`](manifestes/pod-oom.yaml)
 
 ```yaml
 apiVersion: v1
@@ -571,9 +607,10 @@ spec:
         limits:   { memory: 64Mi }            # plafond appliqué par le noyau
 ```
 
-> **Prédiction** — Le dernier message affichera-t-il 64 Mo, plus, ou moins ? Quel code de sortie attendez-vous ?
+> [!IMPORTANT]
+> 🔮 **Prédiction** — Le dernier message affichera-t-il 64 Mo, plus, ou moins ? Quel code de sortie attendez-vous ?
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 kubectl apply -f pod-oom.yaml
@@ -583,7 +620,7 @@ kubectl describe pod gourmand | grep -A3 "State:"
 kubectl get pod gourmand -o jsonpath='{.status.containerStatuses[0].state.terminated.reason}{"\n"}'
 ```
 
-$\color{#1a7f37}{\textsf{Résultat attendu}}$
+❌ $\color{#cf222e}{\textsf{Résultat attendu : arrêt OOMKilled (voulu)}}$
 
 ```text
 gourmand   0/1     OOMKilled   0          6s
@@ -595,11 +632,17 @@ gourmand   0/1     OOMKilled   0          6s
 OOMKilled
 ```
 
-> **Attention** — Le processus est tué par le noyau sans avoir le temps d'écrire : les **logs** ne disent rien de
+🔍 **Lecture du résultat**
+
+- ❌ Le processus est tué **avant** 64 Mo de données : la limite compte aussi l'interpréteur Python.
+- ✅ La preuve est dans l'état du conteneur : `Reason: OOMKilled`, `Exit Code: 137`.
+
+> [!WARNING]
+> Le processus est tué par le noyau sans avoir le temps d'écrire : les **logs** ne disent rien de
 > l'OOM. La preuve est dans le **statut** du conteneur. Dans un Deployment, on verrait `CrashLoopBackOff` avec
 > `Last State: OOMKilled`.
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 kubectl delete -f pod-oom.yaml
@@ -610,7 +653,7 @@ kubectl delete -f pod-oom.yaml
 L'application intercepte SIGTERM et met 5 s à finir ses requêtes ; le hook `preStop` écrit dans la sortie du
 processus principal pour être visible dans `kubectl logs`.
 
-$\color{#8250df}{\textsf{Fichier}}$ [`arret-gracieux.yaml`](manifestes/arret-gracieux.yaml)
+📄 $\color{#8250df}{\textsf{Fichier}}$ [`arret-gracieux.yaml`](manifestes/arret-gracieux.yaml)
 
 ```yaml
 apiVersion: v1
@@ -648,12 +691,13 @@ spec:
       targetPort: 80
 ```
 
-> **Prédiction** — Dans quel ordre apparaîtront les messages `[1]`, `[2]` et `[3]` ? La suppression prendra-t-elle
+> [!IMPORTANT]
+> 🔮 **Prédiction** — Dans quel ordre apparaîtront les messages `[1]`, `[2]` et `[3]` ? La suppression prendra-t-elle
 > environ 0 s, 8 s ou 20 s ?
 
 Ouvrez trois terminaux.
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 # Terminal 1 : déployer
@@ -671,7 +715,7 @@ kubectl get endpointslices -n lab12 -l kubernetes.io/service-name=gracieux -w \
 time kubectl delete pod gracieux
 ```
 
-$\color{#1a7f37}{\textsf{Résultat attendu}}$
+✅ $\color{#1a7f37}{\textsf{Résultat attendu}}$
 
 ```text
 10:52:00 application démarrée                                   ← terminal 2
@@ -683,9 +727,14 @@ $\color{#1a7f37}{\textsf{Résultat attendu}}$
 real    0m9.4s                                                  ← terminal 1
 ```
 
+🔍 **Lecture du résultat**
+
+- ✅ Ordre respecté : preStop `[1]`, SIGTERM `[2]`, arrêt propre `[3]`, en ~9 s (3 s + 5 s).
+- ✅ L'adresse passe à `terminating=true` dès le début de la suppression : plus de nouveau trafic.
+
 Recommencez avec un délai de grâce trop court :
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 sed -i 's/terminationGracePeriodSeconds: 20 .*/terminationGracePeriodSeconds: 4/' arret-gracieux.yaml
@@ -695,7 +744,7 @@ kubectl wait --for=condition=Ready pod/gracieux
 time kubectl delete pod gracieux
 ```
 
-$\color{#1a7f37}{\textsf{Résultat attendu}}$
+❌ $\color{#cf222e}{\textsf{Résultat attendu : arrêt brutal (voulu)}}$
 
 ```text
 10:55:02 [1] preStop : pause de 3 s
@@ -706,10 +755,11 @@ real    0m4.3s
 Le message `[3]` n'apparaît jamais : le délai de 4 s **inclut** les 3 s du preStop, le conteneur a été tué par
 SIGKILL au milieu de ses requêtes.
 
-> **Astuce** — Règle pratique : `terminationGracePeriodSeconds` ≥ durée du preStop + temps d'arrêt de
+> [!TIP]
+> Règle pratique : `terminationGracePeriodSeconds` ≥ durée du preStop + temps d'arrêt de
 > l'application + une marge. Et l'application doit **gérer SIGTERM** : sans gestionnaire, elle est tuée net.
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 kubectl delete -f arret-gracieux.yaml --ignore-not-found
@@ -717,7 +767,9 @@ kubectl delete -f arret-gracieux.yaml --ignore-not-found
 
 ---
 
-## 5. Exercice : mission DevOps
+## 5. Exercice
+
+### 5.1 Mission DevOps
 
 L'équipe de développement a livré quatre composants dans `lab12`. Le support signale :
 
@@ -728,7 +780,7 @@ L'équipe de développement a livré quatre composants dans `lab12`. Le support 
 | I3 | `mission-export` | « L'export plante systématiquement. » |
 | I4 | `mission-paiement` | « À chaque mise à jour, des transactions en cours sont perdues. » |
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 kubectl apply -f mission.yaml                 # n'ouvrez pas ce fichier avant d'avoir observé
@@ -752,11 +804,12 @@ Pour **chaque** incident, appliquez la démarche et remplissez une ligne du tabl
 | I3 | | | | | |
 | I4 | | | | | |
 
-> **Astuce** — Pour I4, suivez les journaux de l'ancien Pod (`kubectl logs -f deployment/mission-paiement`) pendant
+> [!TIP]
+> Pour I4, suivez les journaux de l'ancien Pod (`kubectl logs -f deployment/mission-paiement`) pendant
 > que vous simulez une mise à jour dans un autre terminal (`kubectl rollout restart deployment/mission-paiement`).
 > `export KUBE_EDITOR=nano` rend `kubectl edit` plus confortable.
 
-### Défi final, sans indications
+### 5.2 Défi final en autonomie
 
 Écrivez seul `api-prod.yaml` : un Deployment `api-prod` de l'image `taskflow-api:v1` (même environnement qu'à
 l'étape 2) et son Service, puis prouvez chaque exigence par une commande.
@@ -777,13 +830,14 @@ l'étape 2) et son Service, puis prouvez chaque exigence par une commande.
 4. Pour l'OOM de l'étape 6, quelles sont les deux corrections possibles, et comment choisir ?
 5. Le délai de grâce inclut-il le preStop ? Justifiez avec l'étape 7.
 
-> **Astuce** — Validez votre manifeste sans rien créer avec `kubectl apply -f api-prod.yaml --dry-run=server`.
+> [!TIP]
+> Validez votre manifeste sans rien créer avec `kubectl apply -f api-prod.yaml --dry-run=server`.
 
 ---
 
 ## 6. Nettoyage
 
-$\color{#0969da}{\textsf{Commandes}}$
+🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
 kubectl delete namespace lab12                       # supprime tout le contenu du lab
@@ -792,7 +846,7 @@ kubectl config set-context --current --namespace=default
 
 ---
 
-## À retenir
+## 📌 À retenir
 
 | Mécanisme | Rôle | En cas d'échec ou de dépassement |
 |---|---|---|

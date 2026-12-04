@@ -1,0 +1,25 @@
+# LAB-16 — Exercice, incident I1 : mise à jour DÉFECTUEUSE (n'ouvrez ce fichier qu'après l'enquête)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mission-app
+  labels: { mission: lab16 }
+spec:
+  replicas: 3
+  progressDeadlineSeconds: 60
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels: { app: mission-app }
+  template:
+    metadata:
+      labels: { app: mission-app }
+    spec:
+      containers:
+        - name: api
+          image: taskflow-api:v2
+          imagePullPolicy: IfNotPresent
+          readinessProbe:
+            httpGet: { path: /api/healthz, port: 5000 }
+            periodSeconds: 2

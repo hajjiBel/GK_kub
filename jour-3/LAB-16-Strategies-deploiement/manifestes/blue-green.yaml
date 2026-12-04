@@ -39,7 +39,7 @@ metadata:
 spec:
   selector:
     app: api-bg
-    version: blue            # ← l'aiguillage
+    version: blue            # l'aiguillage
   ports:
     - port: 5000
       targetPort: 5000

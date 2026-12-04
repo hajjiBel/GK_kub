@@ -1,0 +1,49 @@
+# LAB-16 — Exercice, incident I2 : Blue-Green DÉFECTUEUX (n'ouvrez ce fichier qu'après l'enquête)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mission-blue
+  labels: { mission: lab16 }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mission-bg, version: blue }
+  template:
+    metadata:
+      labels: { app: mission-bg, version: blue }
+    spec:
+      containers:
+        - name: api
+          image: taskflow-api:v1
+          imagePullPolicy: IfNotPresent
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mission-green
+  labels: { mission: lab16 }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mission-bg, version: green }
+  template:
+    metadata:
+      labels: { app: mission-bg, version: green }
+    spec:
+      containers:
+        - name: api
+          image: taskflow-api:v2
+          imagePullPolicy: IfNotPresent
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mission-bg
+  labels: { mission: lab16 }
+spec:
+  selector:
+    app: mission-bg
+    version: grenn
+  ports:
+    - port: 5000
+      targetPort: 5000

@@ -1,0 +1,39 @@
+name: bluegreen
+
+x-api-env: &api-env              # bloc réutilisable (ancre YAML)
+  DB_HOST: db
+  DB_NAME: taskflow
+  DB_USER: taskflow
+  DB_PASSWORD: taskflow
+  REDIS_HOST: cache
+
+services:
+  router:
+    image: nginx:1.27-alpine
+    ports:
+      - "8090:80"
+    volumes:
+      - ./router:/etc/nginx/conf.d:ro   # on monte le DOSSIER (voir l'alerte ci-dessous)
+    depends_on: [api-blue, api-green]
+
+  api-blue:
+    image: taskflow-api:v1
+    environment:
+      <<: *api-env
+      APP_VERSION: v1-blue
+
+  api-green:
+    image: taskflow-api:v2
+    environment:
+      <<: *api-env
+      APP_VERSION: v2-green
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: taskflow
+      POSTGRES_USER: taskflow
+      POSTGRES_PASSWORD: taskflow
+
+  cache:
+    image: redis:7-alpine

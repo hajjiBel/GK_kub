@@ -3,14 +3,14 @@ kind: ReplicaSet
 metadata:
   name: web-rs
 spec:
-  replicas: 3
-  selector:                 # QUELS pods je surveille…
+  replicas: 3                 # état voulu
+  selector:                   # QUELS Pods je surveille
     matchLabels:
       app: web-rs
-  template:                 # …et le MODÈLE pour en créer
+  template:                   # le MODÈLE pour en créer
     metadata:
       labels:
-        app: web-rs         # ⚠️ doit correspondre au selector
+        app: web-rs           # doit correspondre au selector
     spec:
       containers:
         - name: nginx

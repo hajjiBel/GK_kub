@@ -23,7 +23,7 @@ metadata:
 spec:
   type: ClusterIP
   selector:
-    app: whoami          # ← les pods ciblés
+    app: whoami          # les Pods ciblés
   ports:
     - port: 80           # port du Service
       targetPort: 80     # port du conteneur

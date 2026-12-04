@@ -11,18 +11,16 @@ prometheus:
   prometheusSpec:
     retention: 6h
     scrapeInterval: 15s
-    # Surveiller TOUS les ServiceMonitors / règles, pas seulement ceux du chart
-    serviceMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false   # surveiller TOUS les ServiceMonitors
     podMonitorSelectorNilUsesHelmValues: false
-    ruleSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false             # et toutes les règles d'alerte
     resources:
       requests: { cpu: 100m, memory: 400Mi }
 alertmanager:
   alertmanagerSpec:
     resources:
       requests: { cpu: 10m, memory: 32Mi }
-# Composants du control plane non exposés par Minikube : on les ignore (sinon fausses alertes)
-kubeEtcd: { enabled: false }
+kubeEtcd: { enabled: false }                         # non exposés par Minikube
 kubeControllerManager: { enabled: false }
 kubeScheduler: { enabled: false }
 kubeProxy: { enabled: false }

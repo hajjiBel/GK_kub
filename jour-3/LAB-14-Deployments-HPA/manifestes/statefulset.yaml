@@ -3,7 +3,7 @@ kind: StatefulSet
 metadata:
   name: bdd
 spec:
-  serviceName: bdd
+  serviceName: bdd                # nom DNS stable des Pods (Service « headless »)
   replicas: 3
   selector:
     matchLabels: { app: bdd }

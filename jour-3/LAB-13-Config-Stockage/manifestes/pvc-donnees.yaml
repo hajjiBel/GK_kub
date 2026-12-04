@@ -3,8 +3,8 @@ kind: PersistentVolumeClaim
 metadata:
   name: donnees
 spec:
-  accessModes: ["ReadWriteOnce"]
-  storageClassName: standard
+  accessModes: ["ReadWriteOnce"]     # un seul nœud à la fois
+  storageClassName: standard         # la « fabrique » de volumes
   resources:
     requests:
-      storage: 1Gi
+      storage: 1Gi                   # la taille demandée

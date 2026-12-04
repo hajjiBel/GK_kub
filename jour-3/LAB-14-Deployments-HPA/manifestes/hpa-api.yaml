@@ -15,7 +15,7 @@ spec:
         name: cpu
         target:
           type: Utilization
-          averageUtilization: 50  # 50 % de la request (100m) = 50m par pod
+          averageUtilization: 50  # 50 % de la request (100m)
   behavior:
     scaleDown:
-      stabilizationWindowSeconds: 30   # (défaut 300 s) raccourci pour la formation
+      stabilizationWindowSeconds: 30

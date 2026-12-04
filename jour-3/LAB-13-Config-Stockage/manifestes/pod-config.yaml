@@ -7,17 +7,17 @@ spec:
     - name: nginx
       image: nginx:1.27-alpine
       env:
-        - name: VERSION                    # une clé précise → une variable
+        - name: VERSION                     # une clé précise → une variable
           valueFrom:
             configMapKeyRef:
               name: app-config
               key: APP_VERSION
       envFrom:
-        - configMapRef:                    # TOUTES les clés → variables
+        - configMapRef:                     # toutes les clés → variables
             name: app-config
       volumeMounts:
         - name: html
-          mountPath: /usr/share/nginx/html # chaque clé devient un fichier
+          mountPath: /usr/share/nginx/html  # les clés choisies deviennent des fichiers
   volumes:
     - name: html
       configMap:

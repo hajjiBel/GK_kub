@@ -1,6 +1,39 @@
 name: taskflow
 
 services:
+  frontend:
+    build: ./frontend
+    image: taskflow-frontend:v1
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [front]
+
+  api:
+    build: ./api
+    image: taskflow-api:${APP_VERSION}
+    environment:
+      APP_VERSION: ${APP_VERSION}
+      DB_HOST: db
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      REDIS_HOST: cache
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/ready')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks: [front, back]               # le seul service sur les deux réseaux
+
   db:
     image: postgres:16-alpine
     environment:
@@ -14,6 +47,15 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    networks: [back]
+
+  cache:
+    image: redis:7-alpine
+    networks: [back]
+
+networks:
+  front:
+  back:
 
 volumes:
   db-data:
