@@ -1,0 +1,21 @@
+# TaskFlow — 08 : segmentation réseau (seule l'API peut joindre la base et le cache)
+# Appliquée par le CNI (Calico) : tout flux entrant non listé vers db et cache est refusé.
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+
+metadata:
+  name: back-accessible-par-api
+  namespace: taskflow
+
+spec:
+  # Pods protégés : ceux dont le label app vaut db OU cache.
+  podSelector:
+    matchExpressions:
+      - { key: app, operator: In, values: [db, cache] }
+  policyTypes: ["Ingress"]
+  # Seule source autorisée : les Pods de l'API.
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: api }

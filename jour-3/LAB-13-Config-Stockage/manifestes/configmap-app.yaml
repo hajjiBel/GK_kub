@@ -1,10 +1,17 @@
+# ConfigMap : la configuration de l'application, stockée hors de l'image.
+# Elle contient deux formes de données : des valeurs simples et un fichier complet.
+
 apiVersion: v1
 kind: ConfigMap
+
 metadata:
   name: app-config
+
 data:
-  APP_VERSION: "v1-configmap"         # clés simples → variables d'environnement
+  # Clés simples : destinées à devenir des variables d'environnement.
+  APP_VERSION: "v1-configmap"
   APP_COULEUR: "bleu"
-  index.html: |                       # clé multi-lignes → fichier
+  # Clé multi-lignes (|) : son contenu deviendra un fichier index.html.
+  index.html: |
     <h1>Page servie depuis une ConfigMap</h1>
     <p>Modifiez-moi sans reconstruire l'image !</p>

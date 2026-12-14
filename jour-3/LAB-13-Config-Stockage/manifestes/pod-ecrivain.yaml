@@ -1,10 +1,16 @@
+# Pod qui ajoute une ligne datée au fichier journal.txt à chaque démarrage.
+# Le fichier est écrit dans le volume obtenu grâce au PVC « donnees ».
+
 apiVersion: v1
 kind: Pod
+
 metadata:
   name: ecrivain
+
 spec:
+  # Placé sur le nœud minikube, où se trouve le stockage local de Minikube (voir l'alerte).
   nodeSelector:
-    kubernetes.io/hostname: minikube    # stockage local de Minikube : voir l'alerte
+    kubernetes.io/hostname: minikube
   containers:
     - name: app
       image: busybox:1.36
@@ -13,6 +19,7 @@ spec:
         - name: stockage
           mountPath: /data
   volumes:
+    # Le volume est fourni par le PVC créé à l'étape 5.
     - name: stockage
       persistentVolumeClaim:
-        claimName: donnees              # le PVC de l'étape 5
+        claimName: donnees

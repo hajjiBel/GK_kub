@@ -2,7 +2,7 @@
 
 <p align="center"><em>Les Pods naissent et meurent, leurs IP changent : donnez à TaskFlow une adresse stable, une entrée HTTP unique, et un réseau cloisonné.</em></p>
 
-<p align="center"><b>Jour 3</b> · ⏱ 45 min (+ 10 min ⭐ bonus) · Niveau ★★☆</p>
+<p align="center"><b>Belgacem Hajji</b> · Consultant-formateur DevOps &amp; Cloud</p>
 
 ## 🎯 Objectifs
 
@@ -99,16 +99,22 @@ répartition. Le Service `whoami` sélectionne les Pods `app=whoami` ; son `port
 📄 $\color{#8250df}{\textsf{Fichier}}$ [`whoami.yaml`](manifestes/whoami.yaml)
 
 ```yaml
+# Application de démonstration whoami : 3 Pods qui renvoient leur nom et leur adresse IP,
+# et un Service ClusterIP qui sert de point d'accès unique devant eux.
+
 apiVersion: apps/v1
 kind: Deployment
+
 metadata:
   name: whoami
+
 spec:
   replicas: 3
   selector:
     matchLabels: { app: whoami }
   template:
     metadata:
+      # Label utilisé par le Service pour trouver les Pods.
       labels: { app: whoami }
     spec:
       containers:
@@ -117,30 +123,45 @@ spec:
           ports:
             - containerPort: 80
 ---
+# Service ClusterIP : joignable uniquement depuis l'intérieur du cluster,
+# par son nom DNS (whoami) ou par son adresse virtuelle (ClusterIP).
 apiVersion: v1
 kind: Service
+
 metadata:
   name: whoami
+
 spec:
   type: ClusterIP
+  # Les Pods ciblés : tous ceux qui portent le label app=whoami.
   selector:
-    app: whoami          # les Pods ciblés
+    app: whoami
   ports:
-    - port: 80           # port du Service
-      targetPort: 80     # port du conteneur
+    # port : celui du Service ; targetPort : celui du conteneur.
+    - port: 80
+      targetPort: 80
 ```
 
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Préparer le dossier du lab et copier les manifestes
 mkdir -p ~/labs/lab15 && cd ~/labs/lab15
-cp ~/k8s-debutant/jour-3/LAB-15-Services-Ingress/manifestes/*.yaml .
+cp ~/Kub_participant/jour-3/LAB-15-Services-Ingress/manifestes/*.yaml .
+
+# 2. Créer whoami et son Service, puis attendre la fin du déploiement
 kubectl apply -f whoami.yaml
 kubectl rollout status deployment whoami
+
+# 3. Afficher le Service et ses adresses (EndpointSlice)
 kubectl get svc whoami
 kubectl get endpointslices -l kubernetes.io/service-name=whoami
+
+# 4. Créer un Pod client et attendre qu'il soit prêt
 kubectl run client --image=busybox:1.36 --labels=role=client -- sleep 3600
 kubectl wait --for=condition=Ready pod/client
+
+# 5. Appeler le Service six fois et afficher le Pod qui répond
 kubectl exec client -- sh -c 'for i in 1 2 3 4 5 6; do wget -qO- http://whoami | grep Hostname; done'
 ```
 
@@ -174,9 +195,14 @@ création, suppression ou changement d'état. Le client, lui, continue d'appeler
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Passer whoami à 1 réplica, puis afficher les adresses du Service
 kubectl scale deployment whoami --replicas=1 && sleep 5
 kubectl get endpointslices -l kubernetes.io/service-name=whoami
+
+# 2. Appeler le Service depuis le Pod client
 kubectl exec client -- wget -qO- http://whoami | grep Hostname
+
+# 3. Revenir à 3 réplicas
 kubectl scale deployment whoami --replicas=3
 ```
 
@@ -197,9 +223,16 @@ son namespace au nom.
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Résoudre le nom court du Service
 kubectl exec client -- nslookup whoami
+
+# 2. Afficher la configuration DNS du Pod
 kubectl exec client -- cat /etc/resolv.conf
+
+# 3. Résoudre un Service d'un autre namespace (nom.namespace)
 kubectl exec client -- nslookup kube-dns.kube-system
+
+# 4. Appeler le Service api-demo par son nom
 kubectl exec client -- wget -qO- http://api-demo:5000/api/info ; echo
 ```
 
@@ -228,10 +261,15 @@ n'importe quel nœud est redirigée vers un Pod du Service, où qu'il se trouve.
 📄 $\color{#8250df}{\textsf{Fichier}}$ [`whoami-nodeport.yaml`](manifestes/whoami-nodeport.yaml)
 
 ```yaml
+# Service NodePort : expose les Pods whoami sur un port des nœuds du cluster,
+# pour les joindre depuis l'extérieur avec http://<IP-du-nœud>:30080.
+
 apiVersion: v1
 kind: Service
+
 metadata:
   name: whoami-np
+
 spec:
   type: NodePort
   selector:
@@ -239,7 +277,8 @@ spec:
   ports:
     - port: 80
       targetPort: 80
-      nodePort: 30080      # entre 30000 et 32767 (sinon attribué automatiquement)
+      # Entre 30000 et 32767 ; sans cette ligne, le port est attribué automatiquement.
+      nodePort: 30080
 ```
 
 > [!IMPORTANT]
@@ -248,7 +287,10 @@ spec:
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Créer le Service NodePort
 kubectl apply -f whoami-nodeport.yaml
+
+# 2. Appeler le port 30080 sur le premier nœud, puis sur le deuxième
 curl -s http://$(minikube ip):30080 | grep Hostname
 curl -s http://$(minikube ip -n minikube-m02):30080 | grep Hostname
 ```
@@ -273,15 +315,18 @@ nom externe.
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Créer un Service LoadBalancer, puis afficher son IP externe
 kubectl expose deployment whoami --name=whoami-lb --type=LoadBalancer --port=80
 kubectl get svc whoami-lb
 
-# Terminal 2 : simuler le load balancer du cloud (peut demander le mot de passe sudo)
+# 2. Terminal 2 : simuler le load balancer du cloud (peut demander le mot de passe sudo)
 minikube tunnel
 
-# Terminal 1
+# 3. Terminal 1 : afficher à nouveau l'IP externe, puis l'appeler
 kubectl get svc whoami-lb
 curl -s http://$(kubectl get svc whoami-lb -o jsonpath='{.status.loadBalancer.ingress[0].ip}') | grep Hostname
+
+# 4. Créer un alias DNS vers un nom externe (ExternalName), puis le résoudre
 kubectl create service externalname base-externe --external-name=db.exemple.com
 kubectl exec client -- nslookup base-externe 2>/dev/null | grep -i canonical
 ```
@@ -311,16 +356,24 @@ tout le reste vers `whoami`. Le contrôleur NGINX (namespace `ingress-nginx`) li
 📄 $\color{#8250df}{\textsf{Fichier}}$ [`ingress.yaml`](manifestes/ingress.yaml)
 
 ```yaml
+# Ingress : un point d'entrée HTTP unique pour le nom formation.local.
+# Les requêtes sont routées vers deux Services selon le chemin de l'URL.
+
 apiVersion: networking.k8s.io/v1
 kind: Ingress
+
 metadata:
   name: formation
+
 spec:
-  ingressClassName: nginx          # le contrôleur qui applique ces règles
+  # Le contrôleur qui applique ces règles (addon ingress de Minikube).
+  ingressClassName: nginx
   rules:
+    # Seules les requêtes adressées à ce nom d'hôte sont concernées.
     - host: formation.local
       http:
         paths:
+          # /api et tout ce qui commence par /api : vers le Service de l'API (LAB-14).
           - path: /api
             pathType: Prefix
             backend:
@@ -328,6 +381,7 @@ spec:
                 name: api-demo
                 port:
                   number: 5000
+          # Tout le reste : vers le Service whoami.
           - path: /
             pathType: Prefix
             backend:
@@ -340,10 +394,17 @@ spec:
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Vérifier que le contrôleur Ingress tourne
 kubectl get pods -n ingress-nginx
+
+# 2. Créer l'Ingress, puis attendre que ADDRESS soit rempli (~30 s)
 kubectl apply -f ingress.yaml
-kubectl get ingress formation                     # attendez que ADDRESS soit rempli (~30 s)
+kubectl get ingress formation
+
+# 3. Associer formation.local à l'IP du cluster
 echo "$(minikube ip) formation.local" | sudo tee -a /etc/hosts
+
+# 4. Tester les deux routes de l'Ingress : /api, puis /
 curl -s http://formation.local/api/info ; echo
 curl -s http://formation.local/ | grep -E "Hostname|GET"
 ```
@@ -374,20 +435,29 @@ est bloqué par Calico.
 📄 $\color{#8250df}{\textsf{Fichier}}$ [`netpol-whoami.yaml`](manifestes/netpol-whoami.yaml)
 
 ```yaml
+# NetworkPolicy : un pare-feu au niveau des Pods, appliqué par le CNI (Calico).
+# Elle limite le trafic entrant vers les Pods whoami à une liste de sources autorisées.
+
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
+
 metadata:
   name: whoami-acces-restreint
+
 spec:
+  # Les Pods PROTÉGÉS par cette politique.
   podSelector:
     matchLabels:
-      app: whoami              # les Pods PROTÉGÉS
-  policyTypes: ["Ingress"]     # filtre le trafic ENTRANT
+      app: whoami
+  # Le sens du trafic filtré : ENTRANT.
+  policyTypes: ["Ingress"]
   ingress:
+    # Un flux autorisé : le port TCP 80…
     - ports:
         - protocol: TCP
           port: 80
-      from:                    # sources autorisées (liste complétée plus bas)
+      # … depuis ces sources (liste complétée plus bas).
+      from:
         - podSelector:
             matchLabels:
               role: client
@@ -402,9 +472,16 @@ spec:
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Appliquer la NetworkPolicy
 kubectl apply -f netpol-whoami.yaml
+
+# 2. Tester l'accès depuis le Pod client
 kubectl exec client -- wget -qO- -T 3 http://whoami | grep Hostname
+
+# 3. Tester l'accès depuis un Pod intrus, sans label
 kubectl run intrus --rm -i --image=busybox:1.36 --restart=Never -- wget -qO- -T 3 http://whoami
+
+# 4. Tester l'accès à travers l'Ingress
 curl -s -m 5 http://formation.local/ | grep Hostname || echo "❌ plus de réponse via l'Ingress"
 ```
 
@@ -425,11 +502,15 @@ wget: download timed out
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Autoriser aussi le namespace du contrôleur Ingress
 cat >> netpol-whoami.yaml <<'EOF'
+        # Deuxième source autorisée : les Pods du namespace du contrôleur Ingress.
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: ingress-nginx
 EOF
+
+# 2. Appliquer la politique modifiée, puis tester à travers l'Ingress
 kubectl apply -f netpol-whoami.yaml
 curl -s http://formation.local/ | grep Hostname
 ```
@@ -451,9 +532,16 @@ délivré automatiquement par **cert-manager** et Let's Encrypt.
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Générer un certificat autosigné pour formation.local
 openssl req -x509 -nodes -days 30 -newkey rsa:2048 -keyout tls.key -out tls.crt -subj "/CN=formation.local"
+
+# 2. Stocker le certificat dans un Secret de type tls
 kubectl create secret tls formation-tls --cert=tls.crt --key=tls.key
+
+# 3. Activer le TLS sur l'Ingress
 kubectl patch ingress formation --type merge -p '{"spec":{"tls":[{"hosts":["formation.local"],"secretName":"formation-tls"}]}}'
+
+# 4. Tester en HTTPS, puis afficher le code de réponse en HTTP
 curl -k -s https://formation.local/api/info ; echo
 curl -s -o /dev/null -w "%{http_code}\n" http://formation.local/
 ```
@@ -477,9 +565,14 @@ trois façons défectueuses.
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Déployer l'application de la mission, puis lister ses objets
 kubectl apply -f mission-services.yaml
 kubectl get deploy,svc,ingress -l mission=lab15
+
+# 2. Appeler les Services catalogue-a et catalogue-b depuis le Pod client
 kubectl exec client -- wget -qO- -T 3 http://catalogue-a ; kubectl exec client -- wget -qO- -T 3 http://catalogue-b
+
+# 3. Appeler l'application à travers l'Ingress
 curl -s -H "Host: catalogue.local" http://$(minikube ip)/ | head -3
 ```
 
@@ -515,12 +608,15 @@ curl -s -H "Host: catalogue.local" http://$(minikube ip)/ | head -3
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# Supprimer la NetworkPolicy, les objets de la mission, le Pod client et le Secret TLS
 kubectl delete networkpolicy whoami-acces-restreint --ignore-not-found
 kubectl delete -f mission-services.yaml --ignore-not-found
 kubectl delete pod client --ignore-not-found
 kubectl delete secret formation-tls --ignore-not-found
-# On GARDE whoami, api-demo et l'Ingress formation pour le LAB 16
 ```
+
+> [!NOTE]
+> Gardez `whoami`, `api-demo` et l'Ingress `formation` : ils servent au LAB 16.
 
 ---
 

@@ -1,0 +1,74 @@
+# [VERSION À COMPLÉTER] TaskFlow — 04 : API Flask (stateless, 2 replicas, sondes, ressources)
+# L'API relie le frontend aux données : elle lit sa configuration dans api-config et db-secret,
+# et joint la base et le cache par le nom de leur Service.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: taskflow
+  labels: { app: api, tier: back }
+spec:
+  # Stateless : plusieurs Pods identiques se partagent les requêtes.
+  replicas: 2
+  # Mise à jour sans coupure : un Pod de plus au maximum, jamais un Pod prêt en moins.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels: { app: api }
+  template:
+    metadata:
+      labels: { app: api, tier: back }
+    spec:
+      containers:
+        - name: api
+          image: taskflow-api:v1
+          imagePullPolicy: IfNotPresent
+          # Port nommé « http » : réutilisé par les sondes et par le Service.
+          ports:
+            - name: http
+              containerPort: 5000
+          # APP_VERSION, DB_HOST, DB_NAME, REDIS_HOST : toutes les clés de la ConfigMap.
+          envFrom:
+            - configMapRef:
+                name: api-config
+          # Identifiants de la base, lus clé par clé dans le Secret.
+          env:
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef: { name: db-secret, key: POSTGRES_USER }
+            - name: DB_PASSWORD
+              valueFrom:
+                # TODO 3 : quelle clé du Secret ?
+                secretKeyRef: { name: db-secret, key: ___TODO_3___ }
+          # Liveness : le processus répond-il ? Un échec redémarre le conteneur.
+          livenessProbe:
+            httpGet: { path: /api/health, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          # Readiness : la base et le cache sont-ils joignables ? Un échec retire le Pod du Service.
+          readinessProbe:
+            # TODO 4 : quelle route pour la readiness ?
+            httpGet: { path: ___TODO_4___, port: http }
+            periodSeconds: 5
+          # requests.cpu est aussi la référence de l'autoscaling (07-hpa.yaml).
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
+---
+# Service de l'API. ⚠️ Son nom est imposé : le frontend appelle http://api:5000.
+# Le label monitoring=oui permet de le désigner à un outil de supervision (Prometheus).
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: taskflow
+  labels: { app: api, monitoring: "oui" }
+spec:
+  # TODO 5 : quels pods ce Service cible-t-il ?
+  selector: { app: ___TODO_5___ }
+  ports:
+    - name: http
+      port: 5000
+      targetPort: http

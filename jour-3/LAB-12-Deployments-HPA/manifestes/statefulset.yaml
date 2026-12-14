@@ -1,0 +1,24 @@
+# StatefulSet : 3 Pods qui ont chacun une identité stable (bdd-0, bdd-1, bdd-2).
+# Ils sont créés dans l'ordre et gardent leur nom s'ils sont recréés.
+
+apiVersion: apps/v1
+kind: StatefulSet
+
+metadata:
+  name: bdd
+
+spec:
+  # Service « headless » qui donne un nom DNS stable à chaque Pod.
+  serviceName: bdd
+  replicas: 3
+  selector:
+    matchLabels: { app: bdd }
+  template:
+    metadata:
+      labels: { app: bdd }
+    spec:
+      containers:
+        - name: c
+          image: busybox:1.36
+          # Chaque Pod affiche son nom d'hôte, qui est aussi son identité.
+          command: ["sh", "-c", "echo \"Je suis $(hostname)\"; sleep 3600"]

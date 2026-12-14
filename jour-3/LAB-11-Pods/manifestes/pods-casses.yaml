@@ -1,3 +1,7 @@
+# Trois Pods livrés par un collègue, tous en échec : chacun illustre un STATUS différent.
+# Méthode : lire d'abord le STATUS, puis choisir la commande de diagnostic adaptée.
+
+# Pod 1 : un serveur Web Nginx.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -5,8 +9,9 @@ metadata:
 spec:
   containers:
     - name: web
-      image: nginx:1.27-alpien          # faute de frappe
+      image: nginx:1.27-alpien
 ---
+# Pod 2 : une application qui lit son fichier de configuration au démarrage.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -17,6 +22,7 @@ spec:
       image: busybox:1.36
       command: ["sh", "-c", "echo 'Démarrage…'; echo 'ERREUR : /config/app.conf introuvable'; exit 1"]
 ---
+# Pod 3 : un serveur Web qui réserve des ressources CPU sur son nœud.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -27,4 +33,4 @@ spec:
       image: nginx:1.27-alpine
       resources:
         requests:
-          cpu: "50"                      # 50 processeurs demandés
+          cpu: "50"

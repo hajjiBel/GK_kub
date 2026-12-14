@@ -1,4 +1,8 @@
-# LAB-15 — Exercice : expositions DÉFECTUEUSES (n'ouvrez ce fichier qu'après l'enquête)
+# LAB-15 — Exercice : expositions DÉFECTUEUSES (n'ouvrez ce fichier qu'après l'enquête).
+# Une application « catalogue » exposée de trois façons : deux Services et un Ingress.
+# Le label mission=lab15 permet de lister et de supprimer tous les objets de l'exercice.
+
+# L'application : 2 Pods whoami qui écoutent sur le port 80.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -18,6 +22,7 @@ spec:
           ports:
             - containerPort: 80
 ---
+# Premier Service devant l'application.
 apiVersion: v1
 kind: Service
 metadata:
@@ -29,6 +34,7 @@ spec:
     - port: 80
       targetPort: 80
 ---
+# Second Service devant l'application.
 apiVersion: v1
 kind: Service
 metadata:
@@ -40,6 +46,7 @@ spec:
     - port: 80
       targetPort: 8080
 ---
+# Point d'entrée HTTP : le nom catalogue.local est routé vers le second Service.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

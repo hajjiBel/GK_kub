@@ -1,13 +1,21 @@
+# Ingress : un point d'entrée HTTP unique pour le nom formation.local.
+# Les requêtes sont routées vers deux Services selon le chemin de l'URL.
+
 apiVersion: networking.k8s.io/v1
 kind: Ingress
+
 metadata:
   name: formation
+
 spec:
-  ingressClassName: nginx          # le contrôleur qui applique ces règles
+  # Le contrôleur qui applique ces règles (addon ingress de Minikube).
+  ingressClassName: nginx
   rules:
+    # Seules les requêtes adressées à ce nom d'hôte sont concernées.
     - host: formation.local
       http:
         paths:
+          # /api et tout ce qui commence par /api : vers le Service de l'API (LAB-14).
           - path: /api
             pathType: Prefix
             backend:
@@ -15,6 +23,7 @@ spec:
                 name: api-demo
                 port:
                   number: 5000
+          # Tout le reste : vers le Service whoami.
           - path: /
             pathType: Prefix
             backend:

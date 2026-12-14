@@ -1,4 +1,9 @@
-# LAB-13 — Exercice : deux composants DÉFECTUEUX (n'ouvrez ce fichier qu'après l'enquête)
+# LAB-13 — Exercice : deux composants DÉFECTUEUX (n'ouvrez ce fichier qu'après l'enquête).
+# Composant 1 : un site Web qui lit son titre dans une ConfigMap.
+# Composant 2 : une application qui stocke ses données dans un volume persistant.
+# Le label mission=lab13 permet de lister et de supprimer tous les objets de l'exercice.
+
+# Composant 1 — la configuration du site.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -7,6 +12,7 @@ metadata:
 data:
   TITRE: "TaskFlow"
 ---
+# Composant 1 — le site Web : le titre est injecté dans la variable TITRE_SITE.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -23,6 +29,7 @@ spec:
               name: mission-web-config
               key: TITLE
 ---
+# Composant 2 — la demande de stockage de l'application.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -35,6 +42,7 @@ spec:
     requests:
       storage: 1Gi
 ---
+# Composant 2 — l'application, qui monte le volume demandé par le PVC dans /data.
 apiVersion: v1
 kind: Pod
 metadata:

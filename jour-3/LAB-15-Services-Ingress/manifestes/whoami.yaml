@@ -1,13 +1,19 @@
+# Application de démonstration whoami : 3 Pods qui renvoient leur nom et leur adresse IP,
+# et un Service ClusterIP qui sert de point d'accès unique devant eux.
+
 apiVersion: apps/v1
 kind: Deployment
+
 metadata:
   name: whoami
+
 spec:
   replicas: 3
   selector:
     matchLabels: { app: whoami }
   template:
     metadata:
+      # Label utilisé par le Service pour trouver les Pods.
       labels: { app: whoami }
     spec:
       containers:
@@ -16,14 +22,20 @@ spec:
           ports:
             - containerPort: 80
 ---
+# Service ClusterIP : joignable uniquement depuis l'intérieur du cluster,
+# par son nom DNS (whoami) ou par son adresse virtuelle (ClusterIP).
 apiVersion: v1
 kind: Service
+
 metadata:
   name: whoami
+
 spec:
   type: ClusterIP
+  # Les Pods ciblés : tous ceux qui portent le label app=whoami.
   selector:
-    app: whoami          # les Pods ciblés
+    app: whoami
   ports:
-    - port: 80           # port du Service
-      targetPort: 80     # port du conteneur
+    # port : celui du Service ; targetPort : celui du conteneur.
+    - port: 80
+      targetPort: 80

@@ -1,0 +1,41 @@
+# TaskFlow — 05 : frontend Nginx
+# Sert la page Web et relaie les appels /api/ vers le Service api.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: taskflow
+  labels: { app: frontend, tier: front }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: frontend }
+  template:
+    metadata:
+      labels: { app: frontend, tier: front }
+    spec:
+      containers:
+        - name: nginx
+          image: taskflow-frontend:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet: { path: /, port: 80 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits:   { memory: 64Mi }
+---
+# Service du frontend, interne au cluster : l'exposition est confiée à l'Ingress.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: taskflow
+spec:
+  selector: { app: frontend }
+  ports:
+    - port: 80
+      targetPort: 80

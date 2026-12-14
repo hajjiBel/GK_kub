@@ -1,0 +1,80 @@
+# [VERSION À COMPLÉTER] TaskFlow — 02 : base de données PostgreSQL (stateful)
+# Trois objets : la demande de stockage (PVC), la base (Deployment) et son nom stable (Service).
+
+# Stockage persistant des données : 1 Gi, fourni par la StorageClass de Minikube.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-data
+  namespace: taskflow
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 1Gi
+---
+# La base PostgreSQL : une seule instance, configurée par le Secret db-secret.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  namespace: taskflow
+  labels: { app: db, tier: back }
+spec:
+  # Une base = une seule instance (pas de réplication dans ce cas pratique).
+  replicas: 1
+  # Recreate : l'ancien Pod est arrêté avant le nouveau ; jamais deux PostgreSQL sur le même volume.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: db }
+  template:
+    metadata:
+      labels: { app: db, tier: back }
+    spec:
+      # Stockage hostPath de Minikube : le Pod doit rester sur le nœud du volume (voir LAB-13).
+      nodeSelector:
+        kubernetes.io/hostname: minikube
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          # POSTGRES_DB, POSTGRES_USER et POSTGRES_PASSWORD viennent du Secret.
+          envFrom:
+            - secretRef:
+                name: db-secret
+          # Données dans un sous-dossier du volume : initdb exige un dossier vide,
+          # et la racine d'un volume ne l'est pas toujours (dossier lost+found).
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - containerPort: 5432
+          # Prête quand PostgreSQL accepte les connexions.
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { memory: 512Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            # TODO 2 : quel PVC monter ?
+            claimName: ___TODO_2___
+---
+# Service « db » : le nom DNS par lequel l'API joint PostgreSQL.
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  namespace: taskflow
+spec:
+  selector: { app: db }
+  ports:
+    - port: 5432
+      targetPort: 5432

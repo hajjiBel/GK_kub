@@ -1,0 +1,29 @@
+# [VERSION À COMPLÉTER] TaskFlow — 01 : configuration (ConfigMap) et secrets (Secret)
+# La même image d'API tourne partout : seules ces valeurs changent d'un environnement à l'autre.
+# Le Secret sert à PostgreSQL et à l'API ; la ConfigMap ne sert qu'à l'API.
+
+# Identifiants de la base. stringData : écrits en clair ici, encodés en base64 par Kubernetes.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-secret
+  namespace: taskflow
+type: Opaque
+stringData:
+  POSTGRES_DB: taskflow
+  POSTGRES_USER: taskflow
+  POSTGRES_PASSWORD: "Ch@ngeMe-2026"
+---
+# Paramètres non sensibles de l'API, injectés comme variables d'environnement.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-config
+  namespace: taskflow
+data:
+  APP_VERSION: "v1"
+  # TODO 1 : nom du Service PostgreSQL
+  DB_HOST: "___TODO_1___"
+  DB_NAME: "taskflow"
+  # Nom du Service Redis (03-cache.yaml).
+  REDIS_HOST: "cache"

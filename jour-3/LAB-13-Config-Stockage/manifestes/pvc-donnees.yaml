@@ -1,10 +1,18 @@
+# PersistentVolumeClaim : la demande de stockage de l'application.
+# La StorageClass crée le volume réel (PersistentVolume) et le lie à cette demande.
+
 apiVersion: v1
 kind: PersistentVolumeClaim
+
 metadata:
   name: donnees
+
 spec:
-  accessModes: ["ReadWriteOnce"]     # un seul nœud à la fois
-  storageClassName: standard         # la « fabrique » de volumes
+  # ReadWriteOnce : monté en lecture-écriture par un seul nœud à la fois.
+  accessModes: ["ReadWriteOnce"]
+  # La « fabrique » de volumes à utiliser ; standard est celle de Minikube.
+  storageClassName: standard
+  # La taille demandée.
   resources:
     requests:
-      storage: 1Gi                   # la taille demandée
+      storage: 1Gi

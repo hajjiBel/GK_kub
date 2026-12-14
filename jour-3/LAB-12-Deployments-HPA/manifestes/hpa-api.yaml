@@ -1,0 +1,30 @@
+# HorizontalPodAutoscaler : ajuste le nombre de réplicas de l'API selon sa charge CPU.
+# Les mesures viennent de metrics-server, toutes les 15 secondes environ.
+
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+
+metadata:
+  name: api-demo
+
+spec:
+  # QUI mettre à l'échelle : le Deployment api-demo.
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: api-demo
+  # Bornes : jamais moins de 2 Pods, jamais plus de 6.
+  minReplicas: 2
+  maxReplicas: 6
+  # SUR QUEL critère : 50 % d'utilisation CPU en moyenne, par rapport à la request (100m).
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
+  # Délai d'observation avant de réduire : 30 s pour le lab (5 min par défaut).
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 30

@@ -1,19 +1,31 @@
+# Pod avec un initContainer : il prépare la page Web AVANT le démarrage de Nginx.
+# Les deux conteneurs se transmettent le fichier par un volume partagé.
+
 apiVersion: v1
 kind: Pod
+
 metadata:
   name: web-init
+
 spec:
+  # Volume temporaire partagé, créé avec le Pod.
   volumes:
     - name: html
       emptyDir: {}
-  initContainers:                       # exécutés AVANT les conteneurs, dans l'ordre
+
+  # Exécutés AVANT les conteneurs principaux, un par un et dans l'ordre.
+  # Chacun doit se terminer avec succès pour que la suite démarre.
+  initContainers:
     - name: prepare
       image: busybox:1.36
+      # Attend 5 s (le temps d'observer l'état Init:0/1), puis écrit index.html dans le volume.
       command: ["sh", "-c", "sleep 5; echo '<h1>Page préparée par un initContainer</h1>' > /html/index.html"]
       volumeMounts:
         - name: html
           mountPath: /html
+
   containers:
+    # Nginx sert la page préparée : le volume remplace son dossier html par défaut.
     - name: nginx
       image: nginx:1.27-alpine
       volumeMounts:

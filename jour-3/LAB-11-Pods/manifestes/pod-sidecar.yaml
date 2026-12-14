@@ -1,20 +1,37 @@
+# Pod composé de deux conteneurs : Nginx et Sidecar.
+# Les deux conteneurs partagent un volume pour accéder aux journaux Web.
+
 apiVersion: v1
 kind: Pod
+
 metadata:
   name: web-sidecar
+
 spec:
+  # Volume temporaire partagé entre les conteneurs.
+  # Son contenu est conservé pendant toute la durée de vie du Pod.
   volumes:
     - name: logs
-      emptyDir: {}                      # vit aussi longtemps que le Pod
+      emptyDir: {}
+
   containers:
-    - name: nginx                       # conteneur principal
+    # Conteneur principal : héberge le serveur Web Nginx.
+    - name: nginx
       image: nginx:1.27-alpine
       volumeMounts:
+        # Nginx écrit ses journaux dans le volume partagé.
         - name: logs
-          mountPath: /var/log/nginx     # nginx y écrit access.log
-    - name: sidecar                     # conteneur auxiliaire
+          mountPath: /var/log/nginx
+
+    # Conteneur auxiliaire : surveille les journaux de Nginx.
+    - name: sidecar
       image: busybox:1.36
+
+      # Crée le fichier de journalisation puis affiche son contenu en continu.
       command: ["sh", "-c", "touch /logs/access.log; tail -f /logs/access.log"]
+
       volumeMounts:
+        # Le même volume est monté ici sous /logs.
+        # Les fichiers sont donc accessibles aux deux conteneurs.
         - name: logs
-          mountPath: /logs              # même volume, autre chemin
+          mountPath: /logs

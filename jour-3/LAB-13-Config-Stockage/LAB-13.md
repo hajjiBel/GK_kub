@@ -2,7 +2,7 @@
 
 <p align="center"><em>Une seule image pour tous les environnements : la configuration est injectée au démarrage, et les données vivent plus longtemps que les Pods.</em></p>
 
-<p align="center"><b>Jour 3</b> · ⏱ 40 min · Niveau ★★☆</p>
+<p align="center"><b>Belgacem Hajji</b> · Consultant-formateur DevOps &amp; Cloud</p>
 
 ## 🎯 Objectifs
 
@@ -101,14 +101,21 @@ La ConfigMap `app-config` contient deux clés simples (destinées à devenir des
 📄 $\color{#8250df}{\textsf{Fichier}}$ [`configmap-app.yaml`](manifestes/configmap-app.yaml)
 
 ```yaml
+# ConfigMap : la configuration de l'application, stockée hors de l'image.
+# Elle contient deux formes de données : des valeurs simples et un fichier complet.
+
 apiVersion: v1
 kind: ConfigMap
+
 metadata:
   name: app-config
+
 data:
-  APP_VERSION: "v1-configmap"         # clés simples → variables d'environnement
+  # Clés simples : destinées à devenir des variables d'environnement.
+  APP_VERSION: "v1-configmap"
   APP_COULEUR: "bleu"
-  index.html: |                       # clé multi-lignes → fichier
+  # Clé multi-lignes (|) : son contenu deviendra un fichier index.html.
+  index.html: |
     <h1>Page servie depuis une ConfigMap</h1>
     <p>Modifiez-moi sans reconstruire l'image !</p>
 ```
@@ -116,8 +123,11 @@ data:
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# Préparer le dossier du lab et copier les manifestes
 mkdir -p ~/labs/lab13 && cd ~/labs/lab13
-cp ~/k8s-debutant/jour-3/LAB-13-Config-Stockage/manifestes/*.yaml .
+cp ~/Kub_participant/jour-3/LAB-13-Config-Stockage/manifestes/*.yaml .
+
+# Créer la ConfigMap, puis afficher son contenu
 kubectl apply -f configmap-app.yaml
 kubectl describe configmap app-config | head -15
 ```
@@ -152,27 +162,37 @@ nginx (volume `configMap`).
 📄 $\color{#8250df}{\textsf{Fichier}}$ [`pod-config.yaml`](manifestes/pod-config.yaml)
 
 ```yaml
+# Pod qui consomme la ConfigMap app-config de trois façons :
+# une clé précise, toutes les clés en variables, et une clé montée comme fichier.
+
 apiVersion: v1
 kind: Pod
+
 metadata:
   name: web-config
+
 spec:
   containers:
     - name: nginx
       image: nginx:1.27-alpine
+      # Une clé précise devient une variable, sous le nom choisi (VERSION).
       env:
-        - name: VERSION                     # une clé précise → une variable
+        - name: VERSION
           valueFrom:
             configMapKeyRef:
               name: app-config
               key: APP_VERSION
+      # Toutes les clés de la ConfigMap deviennent des variables du même nom.
       envFrom:
-        - configMapRef:                     # toutes les clés → variables
+        - configMapRef:
             name: app-config
+      # Le volume html remplace le dossier servi par Nginx.
       volumeMounts:
         - name: html
-          mountPath: /usr/share/nginx/html  # les clés choisies deviennent des fichiers
+          mountPath: /usr/share/nginx/html
+
   volumes:
+    # Volume alimenté par la ConfigMap : chaque clé listée devient un fichier.
     - name: html
       configMap:
         name: app-config
@@ -184,9 +204,14 @@ spec:
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Créer le Pod qui utilise la ConfigMap, puis attendre qu'il soit prêt
 kubectl apply -f pod-config.yaml
 kubectl wait --for=condition=Ready pod/web-config
+
+# 2. Lire les variables d'environnement injectées
 kubectl exec web-config -- env | grep -E "VERSION|APP_"
+
+# 3. Afficher la page montée depuis la ConfigMap
 kubectl exec web-config -- wget -qO- localhost
 ```
 
@@ -217,9 +242,14 @@ resynchronisés par le kubelet.
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Modifier la couleur et la page dans la ConfigMap
 kubectl patch configmap app-config --type merge \
   -p '{"data":{"APP_COULEUR":"vert","index.html":"<h1>Nouvelle version de la page</h1>\n"}}'
+
+# 2. Patienter une minute
 echo "Patientez ~60 s…" ; sleep 60
+
+# 3. Relire la page, puis la variable APP_COULEUR
 kubectl exec web-config -- wget -qO- localhost
 kubectl exec web-config -- env | grep APP_COULEUR
 ```
@@ -249,9 +279,14 @@ le Secret peut le décoder.
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Créer le Secret avec deux identifiants
 kubectl create secret generic db-secret \
   --from-literal=POSTGRES_USER=taskflow --from-literal=POSTGRES_PASSWORD='S3cr3t!Formation'
+
+# 2. Afficher la section data du Secret
 kubectl get secret db-secret -o yaml | grep -A2 "^data"
+
+# 3. Extraire le mot de passe et le décoder
 kubectl get secret db-secret -o jsonpath='{.data.POSTGRES_PASSWORD}' | base64 -d ; echo
 ```
 
@@ -278,17 +313,24 @@ Utilisons ce Secret pour configurer PostgreSQL :
 📄 $\color{#8250df}{\textsf{Fichier}}$ [`pod-postgres-secret.yaml`](manifestes/pod-postgres-secret.yaml)
 
 ```yaml
+# PostgreSQL configuré par un Secret : les identifiants ne figurent pas dans ce manifeste.
+
 apiVersion: v1
 kind: Pod
+
 metadata:
   name: pg-secret
+
 spec:
   containers:
     - name: postgres
       image: postgres:16-alpine
+      # Toutes les clés du Secret db-secret (POSTGRES_USER, POSTGRES_PASSWORD)
+      # deviennent des variables d'environnement.
       envFrom:
         - secretRef:
-            name: db-secret            # POSTGRES_USER et POSTGRES_PASSWORD
+            name: db-secret
+      # Valeur non sensible : écrite directement dans le manifeste.
       env:
         - name: POSTGRES_DB
           value: taskflow
@@ -297,9 +339,14 @@ spec:
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Créer PostgreSQL avec les identifiants du Secret, puis attendre
 kubectl apply -f pod-postgres-secret.yaml
 kubectl wait --for=condition=Ready pod/pg-secret && sleep 5
+
+# 2. Se connecter avec l'utilisateur défini dans le Secret
 kubectl exec pg-secret -- psql -U taskflow -d taskflow -c "SELECT current_user;"
+
+# 3. Supprimer le Pod de test
 kubectl delete pod pg-secret
 ```
 
@@ -320,23 +367,36 @@ StorageClass `standard` crée aussitôt un PV correspondant et le **lie** au PVC
 📄 $\color{#8250df}{\textsf{Fichier}}$ [`pvc-donnees.yaml`](manifestes/pvc-donnees.yaml)
 
 ```yaml
+# PersistentVolumeClaim : la demande de stockage de l'application.
+# La StorageClass crée le volume réel (PersistentVolume) et le lie à cette demande.
+
 apiVersion: v1
 kind: PersistentVolumeClaim
+
 metadata:
   name: donnees
+
 spec:
-  accessModes: ["ReadWriteOnce"]     # un seul nœud à la fois
-  storageClassName: standard         # la « fabrique » de volumes
+  # ReadWriteOnce : monté en lecture-écriture par un seul nœud à la fois.
+  accessModes: ["ReadWriteOnce"]
+  # La « fabrique » de volumes à utiliser ; standard est celle de Minikube.
+  storageClassName: standard
+  # La taille demandée.
   resources:
     requests:
-      storage: 1Gi                   # la taille demandée
+      storage: 1Gi
 ```
 
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Lister les classes de stockage du cluster
 kubectl get storageclass
+
+# 2. Créer la demande de stockage (PVC)
 kubectl apply -f pvc-donnees.yaml
+
+# 3. Afficher le PVC, puis les volumes persistants (PV)
 kubectl get pvc donnees
 kubectl get pv
 ```
@@ -365,13 +425,19 @@ le journal doit contenir **deux** lignes. Le `nodeSelector` force le Pod sur le 
 📄 $\color{#8250df}{\textsf{Fichier}}$ [`pod-ecrivain.yaml`](manifestes/pod-ecrivain.yaml)
 
 ```yaml
+# Pod qui ajoute une ligne datée au fichier journal.txt à chaque démarrage.
+# Le fichier est écrit dans le volume obtenu grâce au PVC « donnees ».
+
 apiVersion: v1
 kind: Pod
+
 metadata:
   name: ecrivain
+
 spec:
+  # Placé sur le nœud minikube, où se trouve le stockage local de Minikube (voir l'alerte).
   nodeSelector:
-    kubernetes.io/hostname: minikube    # stockage local de Minikube : voir l'alerte
+    kubernetes.io/hostname: minikube
   containers:
     - name: app
       image: busybox:1.36
@@ -380,9 +446,10 @@ spec:
         - name: stockage
           mountPath: /data
   volumes:
+    # Le volume est fourni par le PVC créé à l'étape 5.
     - name: stockage
       persistentVolumeClaim:
-        claimName: donnees              # le PVC de l'étape 5
+        claimName: donnees
 ```
 
 > [!IMPORTANT]
@@ -391,9 +458,14 @@ spec:
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Créer le Pod ecrivain, puis le supprimer
 kubectl apply -f pod-ecrivain.yaml && kubectl wait --for=condition=Ready pod/ecrivain
 kubectl delete pod ecrivain
+
+# 2. Recréer le Pod
 kubectl apply -f pod-ecrivain.yaml && kubectl wait --for=condition=Ready pod/ecrivain
+
+# 3. Lire le fichier écrit sur le volume
 kubectl exec ecrivain -- cat /data/journal.txt
 ```
 
@@ -421,8 +493,11 @@ politique par défaut des classes dynamiques, tout est effacé.
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# Supprimer le Pod, puis le PVC
 kubectl delete pod ecrivain
 kubectl delete pvc donnees
+
+# Lister les volumes persistants
 kubectl get pv
 ```
 
@@ -448,6 +523,7 @@ Le fichier [`mission-config.yaml`](manifestes/mission-config.yaml) déploie deux
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# Déployer les composants de la mission, puis observer les symptômes
 kubectl apply -f mission-config.yaml
 kubectl get pods,pvc -l mission=lab13
 ```
@@ -479,11 +555,14 @@ kubectl get pods,pvc -l mission=lab13
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# Supprimer le Pod, la ConfigMap et les objets de la mission
 kubectl delete pod web-config --ignore-not-found
 kubectl delete configmap app-config
 kubectl delete -f mission-config.yaml --ignore-not-found
-# On garde le Secret db-secret pour l'exercice E3
 ```
+
+> [!NOTE]
+> Gardez le Secret `db-secret` : il sert à l'exercice E3.
 
 ---
 

@@ -1,4 +1,8 @@
-# LAB-11 — Exercice : trois Pods DÉFECTUEUX (n'ouvrez ce fichier qu'après l'enquête)
+# LAB-11 — Exercice : trois Pods DÉFECTUEUX (n'ouvrez ce fichier qu'après l'enquête).
+# Chaque Pod correspond à un incident à diagnostiquer avec la méthode du lab.
+# Le label mission=lab11 permet de les lister et de les supprimer ensemble.
+
+# Incident 1 : l'API TaskFlow, publiée dans le registry de l'équipe.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -9,6 +13,7 @@ spec:
     - name: api
       image: registry.exemple.com/equipe/taskflow-api:v1
 ---
+# Incident 2 : un serveur Web Nginx lancé avec une commande personnalisée.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -18,14 +23,17 @@ spec:
   containers:
     - name: web
       image: nginx:1.27-alpine
+      # command remplace la commande de démarrage prévue par l'image.
       command: ["ngnix", "-g", "daemon off;"]
 ---
+# Incident 3 : un serveur Web qui doit tourner sur un nœud équipé de disques SSD.
 apiVersion: v1
 kind: Pod
 metadata:
   name: mission-3
   labels: { mission: lab11 }
 spec:
+  # nodeSelector : le Pod ne peut être placé que sur un nœud qui porte ce label.
   nodeSelector:
     disque: ssd
   containers:

@@ -1,0 +1,11 @@
+# TaskFlow sur Kubernetes — 00 : un namespace dédié à l'application.
+# Tous les objets de TaskFlow y sont créés : noms isolés, quotas et nettoyage en une commande.
+
+apiVersion: v1
+kind: Namespace
+
+metadata:
+  name: taskflow
+  # Label recommandé par Kubernetes : l'application dont fait partie l'objet.
+  labels:
+    app.kubernetes.io/part-of: taskflow

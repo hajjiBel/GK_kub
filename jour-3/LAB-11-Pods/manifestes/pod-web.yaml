@@ -1,15 +1,24 @@
+# Premier Pod écrit en YAML : un conteneur Nginx, avec des labels et une annotation.
+# Tout manifeste comporte quatre parties : apiVersion, kind, metadata et spec.
+
 apiVersion: v1
 kind: Pod
+
 metadata:
   name: web
-  labels:                         # étiquettes : servent aux sélecteurs
+  # Labels : étiquettes clé/valeur utilisées par les sélecteurs (Services, ReplicaSets…).
+  labels:
     app: web
     env: dev
-  annotations:                    # informations libres, non sélectionnables
+  # Annotations : informations libres pour les humains et les outils, non sélectionnables.
+  annotations:
     description: "Mon premier pod écrit en YAML"
+
+# spec décrit l'état voulu : ici, le conteneur à exécuter.
 spec:
   containers:
     - name: nginx
       image: nginx:1.27-alpine
       ports:
-        - containerPort: 80       # documentation du port d'écoute
+        # Documente le port d'écoute ; ne l'ouvre pas et ne le publie pas.
+        - containerPort: 80

@@ -1,0 +1,45 @@
+# Deployment de l'API : 2 Pods identiques, mis à jour progressivement à chaque changement.
+# Le Deployment crée un ReplicaSet, qui crée à son tour les Pods.
+
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: api-demo
+  labels:
+    app: api-demo
+
+spec:
+  replicas: 2
+  # Les Pods gérés sont ceux du modèle : même label des deux côtés.
+  selector:
+    matchLabels:
+      app: api-demo
+  template:
+    metadata:
+      labels:
+        app: api-demo
+    spec:
+      containers:
+        - name: api
+          image: taskflow-api:v1
+          # Utiliser l'image déjà chargée dans les nœuds (minikube image load).
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          env:
+            - name: APP_VERSION
+              value: "v1"
+          # requests.cpu est indispensable pour le HPA : il calcule l'utilisation
+          # en pourcentage de cette réservation.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          # Un Pod ne reçoit du trafic qu'une fois que /api/health répond.
+          readinessProbe:
+            httpGet: { path: /api/health, port: 5000 }
+            periodSeconds: 5

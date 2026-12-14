@@ -1,8 +1,14 @@
+# Quatre Pods d'une même application « shop », étiquetés selon deux axes :
+# le rôle (tier : front ou back) et l'environnement (env : dev ou prod).
+# Ils servent à s'entraîner aux sélecteurs, par exemple : -l tier=front,env=prod
+
+# Pods de la partie front : Nginx.
 apiVersion: v1
 kind: Pod
 metadata:
   name: front-dev
-  labels: { app: shop, tier: front, env: dev }      # forme compacte du YAML
+  # Forme compacte du YAML : { clé: valeur, … } sur une seule ligne.
+  labels: { app: shop, tier: front, env: dev }
 spec:
   containers: [{ name: c, image: nginx:1.27-alpine }]
 ---
@@ -14,6 +20,7 @@ metadata:
 spec:
   containers: [{ name: c, image: nginx:1.27-alpine }]
 ---
+# Pods de la partie back : Redis.
 apiVersion: v1
 kind: Pod
 metadata:

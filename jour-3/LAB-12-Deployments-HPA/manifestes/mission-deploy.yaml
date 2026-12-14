@@ -1,0 +1,61 @@
+# LAB-14 — Exercice : objets DÉFECTUEUX (n'ouvrez ce fichier qu'après l'enquête).
+# Une application en deux parties : un frontend et un back-end mis à l'échelle par un HPA.
+# Le label mission=lab14 permet de lister et de supprimer tous les objets de l'exercice.
+
+# Frontend : 2 Pods Nginx gérés par un Deployment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mission-front
+  labels: { mission: lab14 }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: mission-front }
+  template:
+    metadata:
+      labels: { app: front }
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+---
+# Back-end : l'API TaskFlow, 3 Pods.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mission-back
+  labels: { mission: lab14 }
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: mission-back }
+  template:
+    metadata:
+      labels: { app: mission-back }
+    spec:
+      containers:
+        - name: api
+          image: taskflow-api:v1.0
+          imagePullPolicy: IfNotPresent
+---
+# Autoscaling du back-end : de 2 à 5 Pods, cible de 60 % d'utilisation CPU.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: mission-back
+  labels: { mission: lab14 }
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: mission-back
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60

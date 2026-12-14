@@ -1,0 +1,41 @@
+# TaskFlow — 03 : cache Redis
+# Données non critiques (compteur de visites) : pas de volume persistant.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cache
+  namespace: taskflow
+  labels: { app: cache, tier: back }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: cache }
+  template:
+    metadata:
+      labels: { app: cache, tier: back }
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          ports:
+            - containerPort: 6379
+          # Sonde TCP : le port 6379 accepte-t-il les connexions ?
+          readinessProbe:
+            tcpSocket: { port: 6379 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits:   { memory: 128Mi }
+---
+# Service « cache » : le nom DNS par lequel l'API joint Redis.
+apiVersion: v1
+kind: Service
+metadata:
+  name: cache
+  namespace: taskflow
+spec:
+  selector: { app: cache }
+  ports:
+    - port: 6379
+      targetPort: 6379

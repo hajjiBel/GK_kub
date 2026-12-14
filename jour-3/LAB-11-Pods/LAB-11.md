@@ -2,7 +2,7 @@
 
 <p align="center"><em>Le Pod est la brique de base de Kubernetes. Décrivez-le en YAML, étiquetez-le pour l'organiser, et apprenez à lire ses pannes.</em></p>
 
-<p align="center"><b>Jour 3</b> · ⏱ 45 min · Niveau ★★☆</p>
+<p align="center"><b>Belgacem Hajji</b> · Consultant-formateur DevOps &amp; Cloud</p>
 
 ## 🎯 Objectifs
 
@@ -34,7 +34,7 @@ environnement, couche) et de savoir réagir aux premiers Pods en échec.
 ### Environnement du lab
 
 Cluster Minikube démarré, contexte `minikube`, namespace `default`. Travaillez dans `~/labs/lab11` :
-`cp ~/k8s-debutant/jour-3/LAB-11-Pods/manifestes/*.yaml ~/labs/lab11/`.
+`cp ~/Kub_participant/jour-3/LAB-11-Pods/manifestes/*.yaml ~/labs/lab11/`.
 
 ---
 
@@ -106,30 +106,46 @@ sensible à l'**indentation** : deux espaces par niveau, jamais de tabulation ; 
 📄 $\color{#8250df}{\textsf{Fichier}}$ [`pod-web.yaml`](manifestes/pod-web.yaml)
 
 ```yaml
+# Premier Pod écrit en YAML : un conteneur Nginx, avec des labels et une annotation.
+# Tout manifeste comporte quatre parties : apiVersion, kind, metadata et spec.
+
 apiVersion: v1
 kind: Pod
+
 metadata:
   name: web
-  labels:                         # étiquettes : servent aux sélecteurs
+  # Labels : étiquettes clé/valeur utilisées par les sélecteurs (Services, ReplicaSets…).
+  labels:
     app: web
     env: dev
-  annotations:                    # informations libres, non sélectionnables
+  # Annotations : informations libres pour les humains et les outils, non sélectionnables.
+  annotations:
     description: "Mon premier pod écrit en YAML"
+
+# spec décrit l'état voulu : ici, le conteneur à exécuter.
 spec:
   containers:
     - name: nginx
       image: nginx:1.27-alpine
       ports:
-        - containerPort: 80       # documentation du port d'écoute
+        # Documente le port d'écoute ; ne l'ouvre pas et ne le publie pas.
+        - containerPort: 80
 ```
 
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Préparer le dossier du lab et copier les manifestes
 mkdir -p ~/labs/lab11 && cd ~/labs/lab11
-cp ~/k8s-debutant/jour-3/LAB-11-Pods/manifestes/*.yaml .
+cp ~/Kub_participant/jour-3/LAB-11-Pods/manifestes/*.yaml .
+
+# 2. Créer le Pod à partir de son manifeste
 kubectl apply -f pod-web.yaml
+
+# 3. Afficher le Pod avec ses labels
 kubectl get pods --show-labels
+
+# 4. Extraire le nom, le nœud, l'IP, les labels et les annotations
 kubectl describe pod web | grep -E "^(Name|Node|IP|Labels|Annotations):"
 ```
 
@@ -161,9 +177,12 @@ sont **immuables** : un Pod n'est pas fait pour être modifié, il est fait pour
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Changer le label env, puis appliquer
 sed -i 's/env: dev/env: test/' pod-web.yaml
 kubectl apply -f pod-web.yaml
-sed -i 's/containerPort: 80 /containerPort: 8080 /' pod-web.yaml
+
+# 2. Changer le containerPort, puis appliquer
+sed -i 's/containerPort: 80$/containerPort: 8080/' pod-web.yaml
 kubectl apply -f pod-web.yaml
 ```
 
@@ -183,7 +202,10 @@ The Pod "web" is invalid: spec: Forbidden: pod updates may not change fields oth
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
-sed -i 's/containerPort: 8080 /containerPort: 80 /' pod-web.yaml
+# Rétablir le port 80 dans le manifeste
+sed -i 's/containerPort: 8080$/containerPort: 80/' pod-web.yaml
+
+# Supprimer le Pod
 kubectl delete pod web
 ```
 
@@ -196,11 +218,17 @@ appartenance à un ensemble, et d'agir sur un groupe entier.
 📄 $\color{#8250df}{\textsf{Fichier}}$ [`pods-labels.yaml`](manifestes/pods-labels.yaml)
 
 ```yaml
+# Quatre Pods d'une même application « shop », étiquetés selon deux axes :
+# le rôle (tier : front ou back) et l'environnement (env : dev ou prod).
+# Ils servent à s'entraîner aux sélecteurs, par exemple : -l tier=front,env=prod
+
+# Pods de la partie front : Nginx.
 apiVersion: v1
 kind: Pod
 metadata:
   name: front-dev
-  labels: { app: shop, tier: front, env: dev }      # forme compacte du YAML
+  # Forme compacte du YAML : { clé: valeur, … } sur une seule ligne.
+  labels: { app: shop, tier: front, env: dev }
 spec:
   containers: [{ name: c, image: nginx:1.27-alpine }]
 ---
@@ -212,6 +240,7 @@ metadata:
 spec:
   containers: [{ name: c, image: nginx:1.27-alpine }]
 ---
+# Pods de la partie back : Redis.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -232,12 +261,23 @@ spec:
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Créer les quatre Pods
 kubectl apply -f pods-labels.yaml
-kubectl get pods -L tier,env                  # labels affichés en colonnes
-kubectl get pods -l env=prod                  # égalité
-kubectl get pods -l tier=front,env=dev        # ET logique
-kubectl get pods -l 'env in (dev,test)'       # ensemble
-kubectl label pod front-dev version=v1        # ajouter un label
+
+# 2. Afficher les labels tier et env en colonnes
+kubectl get pods -L tier,env
+
+# 3. Filtrer par égalité
+kubectl get pods -l env=prod
+
+# 4. Combiner deux conditions (ET logique)
+kubectl get pods -l tier=front,env=dev
+
+# 5. Filtrer sur un ensemble de valeurs
+kubectl get pods -l 'env in (dev,test)'
+
+# 6. Ajouter un label, puis une annotation
+kubectl label pod front-dev version=v1
 kubectl annotate pod back-prod owner="equipe-data"
 ```
 
@@ -263,8 +303,11 @@ front-dev   1/1     Running   0          9s
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# Supprimer les Pods sélectionnés par env=dev, puis lister les Pods
 kubectl delete pods -l env=dev
 kubectl get pods
+
+# Supprimer les Pods restants du fichier
 kubectl delete -f pods-labels.yaml --ignore-not-found
 ```
 
@@ -290,26 +333,43 @@ les deux conteneurs partagent le réseau, le sidecar joint nginx par `localhost`
 📄 $\color{#8250df}{\textsf{Fichier}}$ [`pod-sidecar.yaml`](manifestes/pod-sidecar.yaml)
 
 ```yaml
+# Pod composé de deux conteneurs : Nginx et Sidecar.
+# Les deux conteneurs partagent un volume pour accéder aux journaux Web.
+
 apiVersion: v1
 kind: Pod
+
 metadata:
   name: web-sidecar
+
 spec:
+  # Volume temporaire partagé entre les conteneurs.
+  # Son contenu est conservé pendant toute la durée de vie du Pod.
   volumes:
     - name: logs
-      emptyDir: {}                      # vit aussi longtemps que le Pod
+      emptyDir: {}
+
   containers:
-    - name: nginx                       # conteneur principal
+    # Conteneur principal : héberge le serveur Web Nginx.
+    - name: nginx
       image: nginx:1.27-alpine
       volumeMounts:
+        # Nginx écrit ses journaux dans le volume partagé.
         - name: logs
-          mountPath: /var/log/nginx     # nginx y écrit access.log
-    - name: sidecar                     # conteneur auxiliaire
+          mountPath: /var/log/nginx
+
+    # Conteneur auxiliaire : surveille les journaux de Nginx.
+    - name: sidecar
       image: busybox:1.36
+
+      # Crée le fichier de journalisation puis affiche son contenu en continu.
       command: ["sh", "-c", "touch /logs/access.log; tail -f /logs/access.log"]
+
       volumeMounts:
+        # Le même volume est monté ici sous /logs.
+        # Les fichiers sont donc accessibles aux deux conteneurs.
         - name: logs
-          mountPath: /logs              # même volume, autre chemin
+          mountPath: /logs
 ```
 
 > [!IMPORTANT]
@@ -318,11 +378,18 @@ spec:
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Créer le Pod à deux conteneurs et attendre qu'il soit prêt
 kubectl apply -f pod-sidecar.yaml
 kubectl wait --for=condition=Ready pod/web-sidecar
+
+# 2. Afficher la colonne READY
 kubectl get pod web-sidecar
+
+# 3. Envoyer deux requêtes à nginx depuis le sidecar : page existante, puis absente
 kubectl exec web-sidecar -c sidecar -- wget -qO- http://localhost:80 > /dev/null
 kubectl exec web-sidecar -c sidecar -- wget -qO- http://localhost:80/absente 2>/dev/null
+
+# 4. Lire les journaux du conteneur sidecar
 kubectl logs web-sidecar -c sidecar
 ```
 
@@ -352,22 +419,34 @@ volume que nginx sert ensuite.
 📄 $\color{#8250df}{\textsf{Fichier}}$ [`pod-init.yaml`](manifestes/pod-init.yaml)
 
 ```yaml
+# Pod avec un initContainer : il prépare la page Web AVANT le démarrage de Nginx.
+# Les deux conteneurs se transmettent le fichier par un volume partagé.
+
 apiVersion: v1
 kind: Pod
+
 metadata:
   name: web-init
+
 spec:
+  # Volume temporaire partagé, créé avec le Pod.
   volumes:
     - name: html
       emptyDir: {}
-  initContainers:                       # exécutés AVANT les conteneurs, dans l'ordre
+
+  # Exécutés AVANT les conteneurs principaux, un par un et dans l'ordre.
+  # Chacun doit se terminer avec succès pour que la suite démarre.
+  initContainers:
     - name: prepare
       image: busybox:1.36
+      # Attend 5 s (le temps d'observer l'état Init:0/1), puis écrit index.html dans le volume.
       command: ["sh", "-c", "sleep 5; echo '<h1>Page préparée par un initContainer</h1>' > /html/index.html"]
       volumeMounts:
         - name: html
           mountPath: /html
+
   containers:
+    # Nginx sert la page préparée : le volume remplace son dossier html par défaut.
     - name: nginx
       image: nginx:1.27-alpine
       volumeMounts:
@@ -378,8 +457,13 @@ spec:
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Créer le Pod avec son init container
 kubectl apply -f pod-init.yaml
-kubectl get pod web-init -w                  # Ctrl+C quand le Pod est Running
+
+# 2. Suivre son démarrage (Ctrl+C quand le Pod est Running)
+kubectl get pod web-init -w
+
+# 3. Afficher la page préparée par l'init container
 kubectl exec web-init -- wget -qO- localhost
 ```
 
@@ -406,6 +490,10 @@ adaptée. Les **événements** (`describe`) racontent ce que le scheduler et le 
 📄 $\color{#8250df}{\textsf{Fichier}}$ [`pods-casses.yaml`](manifestes/pods-casses.yaml)
 
 ```yaml
+# Trois Pods livrés par un collègue, tous en échec : chacun illustre un STATUS différent.
+# Méthode : lire d'abord le STATUS, puis choisir la commande de diagnostic adaptée.
+
+# Pod 1 : un serveur Web Nginx.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -413,8 +501,9 @@ metadata:
 spec:
   containers:
     - name: web
-      image: nginx:1.27-alpien          # faute de frappe
+      image: nginx:1.27-alpien
 ---
+# Pod 2 : une application qui lit son fichier de configuration au démarrage.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -425,6 +514,7 @@ spec:
       image: busybox:1.36
       command: ["sh", "-c", "echo 'Démarrage…'; echo 'ERREUR : /config/app.conf introuvable'; exit 1"]
 ---
+# Pod 3 : un serveur Web qui réserve des ressources CPU sur son nœud.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -435,16 +525,25 @@ spec:
       image: nginx:1.27-alpine
       resources:
         requests:
-          cpu: "50"                      # 50 processeurs demandés
+          cpu: "50"
 ```
 
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# 1. Créer les trois Pods en panne
 kubectl apply -f pods-casses.yaml
-sleep 20 && kubectl get pods -l '!app'       # les Pods sans label app
+
+# 2. Lister les Pods sans label app, 20 s plus tard
+sleep 20 && kubectl get pods -l '!app'
+
+# 3. panne-1 : lire les événements d'échec
 kubectl describe pod panne-1 | grep -E "Failed|Back-off" | tail -2
+
+# 4. panne-2 : lire le journal du conteneur précédent
 kubectl logs panne-2 --previous
+
+# 5. panne-3 : lire l'échec de planification
 kubectl describe pod panne-3 | grep FailedScheduling
 ```
 
@@ -474,9 +573,14 @@ Corrigez les deux pannes réparables :
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
-kubectl set image pod/panne-1 web=nginx:1.27-alpine      # l'image est un des rares champs modifiables
-sed -i 's/cpu: "50" .*/cpu: "100m"/' pods-casses.yaml
+# 1. panne-1 : corriger l'image en place (un des rares champs modifiables)
+kubectl set image pod/panne-1 web=nginx:1.27-alpine
+
+# 2. panne-3 : réduire la request CPU, puis recréer le Pod
+sed -i 's/cpu: "50"$/cpu: "100m"/' pods-casses.yaml
 kubectl delete pod panne-3 && kubectl apply -f pods-casses.yaml
+
+# 3. Vérifier l'état des deux Pods
 sleep 10 && kubectl get pods panne-1 panne-3
 ```
 
@@ -500,6 +604,7 @@ N'ouvrez pas le fichier avant d'avoir observé les symptômes.
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# Déployer les Pods de la mission, puis observer les symptômes
 kubectl apply -f mission-pods.yaml
 kubectl get pods -l mission=lab11
 ```
@@ -532,6 +637,7 @@ kubectl get pods -l mission=lab11
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
+# Supprimer les Pods du lab, puis ceux de la mission
 kubectl delete pod web web-sidecar web-init redis panne-1 panne-2 panne-3 --ignore-not-found
 kubectl delete -f mission-pods.yaml --ignore-not-found
 ```

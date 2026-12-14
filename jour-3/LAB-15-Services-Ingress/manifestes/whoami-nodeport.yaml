@@ -1,7 +1,12 @@
+# Service NodePort : expose les Pods whoami sur un port des nœuds du cluster,
+# pour les joindre depuis l'extérieur avec http://<IP-du-nœud>:30080.
+
 apiVersion: v1
 kind: Service
+
 metadata:
   name: whoami-np
+
 spec:
   type: NodePort
   selector:
@@ -9,4 +14,5 @@ spec:
   ports:
     - port: 80
       targetPort: 80
-      nodePort: 30080      # entre 30000 et 32767 (sinon attribué automatiquement)
+      # Entre 30000 et 32767 ; sans cette ligne, le port est attribué automatiquement.
+      nodePort: 30080

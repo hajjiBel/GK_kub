@@ -1,0 +1,26 @@
+# ReplicaSet : maintient en permanence 3 Pods Nginx identiques.
+# Il compare sans cesse le nombre de Pods voulus au nombre de Pods qu'il trouve.
+
+apiVersion: apps/v1
+kind: ReplicaSet
+
+metadata:
+  name: web-rs
+
+spec:
+  # État voulu : le nombre de Pods à maintenir.
+  replicas: 3
+  # QUELS Pods le ReplicaSet compte : ceux qui portent le label app=web-rs.
+  selector:
+    matchLabels:
+      app: web-rs
+  # Le MODÈLE utilisé pour créer les Pods manquants.
+  template:
+    metadata:
+      # Doit correspondre au sélecteur, sinon les Pods créés ne seraient pas comptés.
+      labels:
+        app: web-rs
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine

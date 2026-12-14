@@ -1,17 +1,26 @@
+# NetworkPolicy : un pare-feu au niveau des Pods, appliqué par le CNI (Calico).
+# Elle limite le trafic entrant vers les Pods whoami à une liste de sources autorisées.
+
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
+
 metadata:
   name: whoami-acces-restreint
+
 spec:
+  # Les Pods PROTÉGÉS par cette politique.
   podSelector:
     matchLabels:
-      app: whoami              # les Pods PROTÉGÉS
-  policyTypes: ["Ingress"]     # filtre le trafic ENTRANT
+      app: whoami
+  # Le sens du trafic filtré : ENTRANT.
+  policyTypes: ["Ingress"]
   ingress:
+    # Un flux autorisé : le port TCP 80…
     - ports:
         - protocol: TCP
           port: 80
-      from:                    # sources autorisées (liste complétée plus bas)
+      # … depuis ces sources (liste complétée plus bas).
+      from:
         - podSelector:
             matchLabels:
               role: client
